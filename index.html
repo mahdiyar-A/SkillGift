@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillGift — Don't Just Say Thanks, Give Something Back</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              cream: '#FFFBF5',
+              warm: {
+                50: '#FFF7ED',
+                100: '#FFEDD5',
+                200: '#FED7AA',
+                500: '#F97316',
+                600: '#EA580C',
+                700: '#C2410C'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 10px;
+      z-index: 60;
+      pointer-events: none;
+      animation: confettiFall 2.2s ease-out forwards;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #certificate-printable, #certificate-printable * { visibility: visible; }
+      #certificate-printable {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 4px solid #F97316 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-cream text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-cream/95 dark:bg-slate-900/95 backdrop-blur border-b border-orange-200/70 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <button id="nav-brand" class="flex items-center gap-2 text-left focus:outline-none cursor-pointer">
+        <span class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">S</span>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">SkillGift</span>
+          <span class="hidden sm:inline-block ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">Nonprofit Edition</span>
+        </div>
+      </button>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center gap-1" aria-label="Main navigation">
+        <button data-view="home" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Home</button>
+        <button data-view="offer" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Offer</button>
+        <button data-view="request" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Request</button>
+        <button data-view="wall" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Wall of Thanks</button>
+        <button data-view="profile" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">My Impact</button>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <button id="db-status-btn" class="text-xs px-2.5 py-1.5 rounded-lg border font-semibold transition cursor-pointer flex items-center gap-1.5" title="Configure Supabase real-time database">
+          <span id="db-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="db-status-label">Connect DB</span>
+        </button>
+        <button id="demo-user-btn" class="text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-orange-100/80 hover:bg-orange-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium border border-orange-200 dark:border-slate-700 truncate max-w-[140px] cursor-pointer" title="Account or Guest profile">
+          Hi, <span id="demo-user-label">Maya Chen</span>
+        </button>
+        <button id="dark-mode-btn" class="p-2 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <svg id="icon-moon" class="w-4 h-4 text-slate-700 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg id="icon-sun" class="w-4 h-4 text-amber-300 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Open menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav" class="hidden md:hidden border-t border-orange-200/70 dark:border-slate-800 px-4 py-2 bg-cream dark:bg-slate-900">
+      <div class="flex flex-wrap gap-1.5">
+        <button data-view="home" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Home</button>
+        <button data-view="offer" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Offer</button>
+        <button data-view="request" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Request</button>
+        <button data-view="wall" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Wall of Thanks</button>
+        <button data-view="profile" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">My Impact</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="app-main" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8"></main>
+
+  <!-- Footer -->
+  <footer class="border-t border-orange-200/70 dark:border-slate-800 mt-12 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p>SkillGift &middot; Built for students (13+) helping nonprofits &amp; communities. Deterministic matching + Supabase Auth &amp; Realtime.</p>
+      <button id="reset-demo-btn" class="px-3 py-1.5 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 font-medium text-slate-700 dark:text-slate-300 transition cursor-pointer">
+        Reset Local Data
+      </button>
+    </div>
+  </footer>
+
+  <!-- Profile & Supabase Auth Modal -->
+  <div id="user-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Account &amp; Demo Profile</h3>
+        <button id="close-user-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Signed-in banner (shown when Supabase user is authenticated) -->
+      <div id="auth-signed-in-box" class="hidden rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Signed in with Supabase</p>
+          <p id="auth-user-email" class="text-xs text-emerald-700 dark:text-emerald-400"></p>
+        </div>
+        <button id="auth-signout-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 cursor-pointer">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-orange-50 dark:bg-slate-800">
+        <button id="tab-guest-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer">Guest Demo (No Login)</button>
+        <button id="tab-auth-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Email Sign In / Up</button>
+      </div>
+
+      <!-- Guest Form -->
+      <form id="user-switch-form" class="space-y-3">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Jump straight into the demo with any display name—no password needed.</p>
+        <input id="user-switch-input" type="text" required maxlength="40" placeholder="Enter your name (e.g., Maya Chen)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        <div class="flex flex-wrap gap-1.5" id="quick-users"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition cursor-pointer">
+          Continue as Guest
+        </button>
+      </form>
+
+      <!-- Supabase Email/Password Auth Panel -->
+      <div id="supabase-auth-box" class="hidden space-y-3">
+        <div id="auth-not-connected-msg" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-300">
+          Connect your Supabase URL &amp; Anon Key first (click <strong>Connect DB</strong> in the header) to enable real accounts.
+        </div>
+        <form id="auth-email-form" class="space-y-3">
+          <div id="auth-error-msg" class="hidden rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-2.5 text-xs text-red-700 dark:text-red-300 font-medium"></div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="auth-name-input">Display Name (for Sign Up)</label>
+            <input id="auth-name-input" type="text" maxlength="40" placeholder="e.g., Alex Rivera" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="auth-email-input">Email</label>
+            <input id="auth-email-input" type="email" required placeholder="you@school.edu" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1" for="auth-password-input">Password (6+ chars)</label>
+            <input id="auth-password-input" type="password" required minlength="6" placeholder="••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="auth-login-btn" type="submit" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition cursor-pointer">
+              Log In
+            </button>
+            <button id="auth-signup-btn" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+              Sign Up
+            </button>
+          </div>
+          <button id="auth-magic-btn" type="button" class="w-full py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition cursor-pointer">
+            Or Send Magic Link to Email
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase Setup Modal -->
+  <div id="db-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Connect Supabase (Real-Time DB)</h3>
+        <button id="close-db-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 dark:text-slate-300">
+        Paste your Supabase Project URL and Anon Public Key (or hardcode them in <code>index.html</code> before deploying to Vercel). Once connected, all gifts, requests, auth, and thank-you notes sync live across users.
+      </p>
+      <form id="db-config-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="sb-url-input">Supabase Project URL</label>
+          <input id="sb-url-input" type="url" required placeholder="https://xxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1" for="sb-key-input">Supabase Anon Key</label>
+          <input id="sb-key-input" type="text" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition cursor-pointer">
+            Connect &amp; Sync Live
+          </button>
+          <button id="sb-disconnect-btn" type="button" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            Use Local
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // OPTIONAL: Hardcode your Supabase credentials here before
+      // deploying to Vercel so every visitor connects automatically!
+      // ============================================================
+      const DEFAULT_SUPABASE_URL = 'https://llqkccxztphntpktdqzo.supabase.co';
+      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_iQBSuFjM6VVrMYlIn40Gog_JhAaczNv';
+
+      const STORAGE_KEY = 'skillgift_demo_v2';
+      const SB_CONFIG_KEY = 'skillgift_supabase_cfg';
+      const CATEGORIES = ['Tutoring', 'Design', 'Writing', 'Translation', 'Tech Help', 'Other'];
+
+      const SYNONYMS = {
+        flyer: ['poster', 'brochure', 'graphic', 'leaflet', 'canva', 'banner'],
+        poster: ['flyer', 'graphic', 'banner', 'design'],
+        translate: ['translation', 'spanish', 'french', 'bilingual', 'language', 'sign'],
+        translation: ['translate', 'spanish', 'french', 'bilingual', 'language'],
+        spanish: ['translate', 'translation', 'bilingual'],
+        french: ['translate', 'translation', 'bilingual'],
+        math: ['algebra', 'geometry', 'calculus', 'homework', 'tutor', 'tutoring'],
+        algebra: ['math', 'tutoring', 'homework'],
+        write: ['writing', 'proofread', 'newsletter', 'essay', 'grant', 'copy', 'edit'],
+        writing: ['write', 'proofread', 'newsletter', 'grant', 'edit'],
+        proofread: ['edit', 'writing', 'newsletter', 'grammar'],
+        newsletter: ['writing', 'proofread', 'email', 'update'],
+        tech: ['website', 'web', 'html', 'computer', 'tablet', 'wifi', 'setup', 'spreadsheet'],
+        website: ['web', 'html', 'tech', 'site', 'page'],
+        shelter: ['animal', 'pet', 'dog', 'cat', 'adoption', 'rescue'],
+        animal: ['shelter', 'pet', 'dog', 'cat', 'adoption'],
+        food: ['pantry', 'bank', 'meal', 'hunger', 'donation'],
+        pantry: ['food', 'bank', 'sign', 'donation']
+      };
+
+      const STOP_WORDS = new Set([
+        'a', 'an', 'the', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'with',
+        'need', 'needs', 'help', 'our', 'we', 'my', 'is', 'are', 'that', 'this',
+        'can', 'will', 'small', 'local', 'some', 'from', 'into', 'your'
+      ]);
+
+      function createSeedState() {
+        return {
+          currentUser: 'Maya Chen',
+          darkMode: false,
+          activeRequestId: null,
+          activeMatchId: null,
+          filterCategory: 'All',
+          wallCategory: 'All',
+          wallNonprofitOnly: false,
+          gifts: [
+            { id: 'g1', giverName: 'Maya Chen', age: 17, category: 'Design', description: 'Can design clean event flyers, adoption posters, or social cards for nonprofits.', minutes: 30, status: 'available' },
+            { id: 'g2', giverName: 'Liam Patel', age: 16, category: 'Translation', description: 'Bilingual English and Spanish translation for community signs, pantry labels, and handouts.', minutes: 30, status: 'available' },
+            { id: 'g3', giverName: 'Sofia Rodriguez', age: 18, category: 'Tutoring', description: 'Patient algebra, geometry, and middle-school math homework tutoring.', minutes: 60, status: 'available' },
+            { id: 'g4', giverName: 'Noah Kim', age: 17, category: 'Tech Help', description: 'Website fixes, Google Forms setup, and tablet or Wi-Fi troubleshooting guides.', minutes: 30, status: 'available' },
+            { id: 'g5', giverName: 'Aisha Mohammed', age: 16, category: 'Writing', description: 'Proofreading nonprofit newsletters, volunteer guides, and short grant blurbs.', minutes: 30, status: 'available' },
+            { id: 'g6', giverName: 'Lucas Tremblay', age: 19, category: 'Translation', description: 'English to French translation for community flyers, welcome sheets, and food bank signs.', minutes: 30, status: 'available' },
+            { id: 'g7', giverName: 'Emma Okafor', age: 15, category: 'Design', description: 'Simple logo refresh, Canva templates, and printable shelter adoption cards.', minutes: 60, status: 'available' },
+            { id: 'g8', giverName: 'Ethan Brooks', age: 17, category: 'Tech Help', description: 'Spreadsheet cleanup, volunteer shift tables, and basic HTML page updates.', minutes: 60, status: 'available' },
+            { id: 'g9', giverName: 'Chloe Nguyen', age: 16, category: 'Tutoring', description: 'Reading comprehension and essay-planning support for elementary and middle schoolers.', minutes: 30, status: 'available' },
+            { id: 'g10', giverName: 'Mateo Silva', age: 18, category: 'Writing', description: 'Writing warm donor thank-you letters and community event announcements.', minutes: 15, status: 'available' },
+            { id: 'g11', giverName: 'Zara Khan', age: 15, category: 'Other', description: 'Organizing digital photo folders and creating simple volunteer checklists.', minutes: 15, status: 'available' },
+            { id: 'g12', giverName: 'Daniel Park', age: 17, category: 'Other', description: 'Transcribing short community meeting notes into clear action bullets.', minutes: 30, status: 'available' },
+            { id: 'g13', giverName: 'Maya Chen', age: 17, category: 'Design', description: 'Designed weekend adoption fair poster for Paws & Care.', minutes: 30, status: 'completed' },
+            { id: 'g14', giverName: 'Liam Patel', age: 16, category: 'Translation', description: 'Translated pantry intake form into Spanish.', minutes: 30, status: 'completed' }
+          ],
+          requests: [
+            { id: 'r1', requesterName: 'Riverdale Animal Shelter', isNonprofit: true, category: 'Design', description: 'Need a bright adoption flyer and poster for our weekend cat & dog shelter event.', minutes: 30, status: 'open' },
+            { id: 'r2', requesterName: 'Harbor Community Food Bank', isNonprofit: true, category: 'Translation', description: 'Need Spanish and French translation for 3 short food pantry welcome signs.', minutes: 30, status: 'open' },
+            { id: 'r3', requesterName: 'BrightFuture Youth Literacy', isNonprofit: true, category: 'Writing', description: 'Need proofreading for our monthly nonprofit volunteer newsletter before Friday.', minutes: 30, status: 'open' },
+            { id: 'r4', requesterName: 'Oakwood Senior Center', isNonprofit: true, category: 'Tech Help', description: 'Need a simple step-by-step tablet and Wi-Fi setup sheet for seniors.', minutes: 30, status: 'open' },
+            { id: 'r5', requesterName: 'Jordan (Grade 8 Student)', isNonprofit: false, category: 'Tutoring', description: 'Need 30 minutes of algebra homework help with linear equations.', minutes: 30, status: 'open' }
+          ],
+          matches: [],
+          thanks: [
+            { id: 't1', matchId: 'seed1', giverName: 'Maya Chen', requesterName: 'Paws & Care Rescue', isNonprofit: true, skill: 'Design', note: 'Thank you Maya! The adoption flyer you designed helped 6 rescue pups find foster homes this weekend.', createdAt: 'Nov 26, 2026', minutes: 30 },
+            { id: 't2', matchId: 'seed2', giverName: 'Liam Patel', requesterName: 'Eastside Food Pantry', isNonprofit: true, skill: 'Translation', note: 'Liam, your Spanish pantry signs made our new families feel immediately welcomed. Huge help for our small team!', createdAt: 'Nov 25, 2026', minutes: 30 },
+            { id: 't3', matchId: 'seed3', giverName: 'Aisha Mohammed', requesterName: 'GreenCity Youth Garden', isNonprofit: true, skill: 'Writing', note: 'Aisha polished our fall volunteer newsletter in under 30 minutes—clean, warm, and ready to send!', createdAt: 'Nov 24, 2026', minutes: 30 },
+            { id: 't4', matchId: 'seed4', giverName: 'Noah Kim', requesterName: 'Maple Senior Hub', isNonprofit: true, skill: 'Tech Help', note: 'Noah created a clear large-print Wi-Fi guide that our volunteers still keep at the front desk.', createdAt: 'Nov 23, 2026', minutes: 30 },
+            { id: 't5', matchId: 'seed5', giverName: 'Sofia Rodriguez', requesterName: 'Sam (Grade 7)', isNonprofit: false, skill: 'Tutoring', note: 'Sofia explained fractions so clearly that I finally finished my worksheet without getting stuck.', createdAt: 'Nov 22, 2026', minutes: 60 },
+            { id: 't6', matchId: 'seed6', giverName: 'Mateo Silva', requesterName: 'Hope Coat Drive', isNonprofit: true, skill: 'Writing', note: 'Mateo wrote a heartfelt thank-you template we used for 40+ winter coat donors. Thank you!', createdAt: 'Nov 21, 2026', minutes: 15 }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createSeedState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.gifts) || !Array.isArray(parsed.thanks)) {
+            return createSeedState();
+          }
+          return parsed;
+        } catch (e) {
+          return createSeedState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getSupabaseConfig() {
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+          return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
+        }
+        try {
+          const raw = localStorage.getItem(SB_CONFIG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.url && parsed.key) return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      let state = loadState();
+      let currentView = 'home';
+      let sbClient = null;
+      let sbRealtimeChannel = null;
+      let isLiveDb = false;
+      let sbAuthUser = null;
+
+      if (state.darkMode) {
+        document.documentElement.classList.add('dark');
+      }
+
+      function updateDbBadge() {
+        const dot = document.getElementById('db-dot');
+        const label = document.getElementById('db-status-label');
+        const btn = document.getElementById('db-status-btn');
+        const notConn = document.getElementById('auth-not-connected-msg');
+        if (isLiveDb) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          label.textContent = 'Supabase Live';
+          btn.className = 'text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-semibold transition cursor-pointer flex items-center gap-1.5';
+          notConn.classList.add('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          label.textContent = 'Connect DB';
+          btn.className = 'text-xs px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-semibold transition cursor-pointer flex items-center gap-1.5';
+          notConn.classList.remove('hidden');
+        }
+      }
+
+      function updateAuthUi(session) {
+        const signedInBox = document.getElementById('auth-signed-in-box');
+        const emailLabel = document.getElementById('auth-user-email');
+        if (session && session.user) {
+          sbAuthUser = session.user;
+          const display = (session.user.user_metadata && session.user.user_metadata.display_name)
+            || (session.user.email ? session.user.email.split('@')[0] : 'Member');
+          state.currentUser = display;
+          saveState();
+          emailLabel.textContent = session.user.email || display;
+          signedInBox.classList.remove('hidden');
+        } else {
+          sbAuthUser = null;
+          signedInBox.classList.add('hidden');
+        }
+        updateNavHighlight();
+      }
+
+      function mapGiftFromDb(row) {
+        return {
+          id: row.id,
+          giverName: row.giver_name,
+          age: row.age,
+          category: row.category,
+          description: row.description,
+          minutes: row.minutes,
+          status: row.status
+        };
+      }
+
+      function mapRequestFromDb(row) {
+        return {
+          id: row.id,
+          requesterName: row.requester_name,
+          isNonprofit: row.is_nonprofit,
+          category: row.category,
+          description: row.description,
+          minutes: row.minutes,
+          status: row.status
+        };
+      }
+
+      function mapThanksFromDb(row) {
+        return {
+          id: row.id,
+          matchId: row.match_id,
+          giverName: row.giver_name,
+          requesterName: row.requester_name,
+          isNonprofit: row.is_nonprofit,
+          skill: row.skill,
+          note: row.note,
+          minutes: row.minutes || 30,
+          createdAt: row.created_at ? new Date(row.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today'
+        };
+      }
+
+      async function syncFromSupabase() {
+        if (!sbClient) return;
+        try {
+          const [gRes, rRes, tRes] = await Promise.all([
+            sbClient.from('gifts').select('*').order('created_at', { ascending: false }),
+            sbClient.from('requests').select('*').order('created_at', { ascending: false }),
+            sbClient.from('thanks').select('*').order('created_at', { ascending: false })
+          ]);
+          if (gRes.error || rRes.error || tRes.error) {
+            throw gRes.error || rRes.error || tRes.error;
+          }
+          state.gifts = (gRes.data || []).map(mapGiftFromDb);
+          state.requests = (rRes.data || []).map(mapRequestFromDb);
+          state.thanks = (tRes.data || []).map(mapThanksFromDb);
+          saveState();
+          render();
+        } catch (err) {
+          showToast('Supabase sync error: ' + (err.message || 'check table schema'), 'error');
+        }
+      }
+
+      async function initSupabase() {
+        const cfg = getSupabaseConfig();
+        if (!cfg || !window.supabase || !window.supabase.createClient) {
+          isLiveDb = false;
+          updateDbBadge();
+          updateAuthUi(null);
+          return;
+        }
+        try {
+          sbClient = window.supabase.createClient(cfg.url, cfg.key);
+          const { data: sessionData } = await sbClient.auth.getSession();
+          updateAuthUi(sessionData ? sessionData.session : null);
+
+          sbClient.auth.onAuthStateChange((_event, session) => {
+            updateAuthUi(session);
+          });
+
+          isLiveDb = true;
+          updateDbBadge();
+          await syncFromSupabase();
+
+          if (sbRealtimeChannel) {
+            sbClient.removeChannel(sbRealtimeChannel);
+          }
+          sbRealtimeChannel = sbClient
+            .channel('skillgift-realtime')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'gifts' }, () => syncFromSupabase())
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, () => syncFromSupabase())
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'thanks' }, () => syncFromSupabase())
+            .subscribe();
+        } catch (e) {
+          isLiveDb = false;
+          updateDbBadge();
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Copied to clipboard!');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Copied to clipboard!');
+        } catch (e) {
+          showToast('Could not copy automatically.', 'error');
+        }
+      }
+
+      function launchConfetti() {
+        const colors = ['#F97316', '#10B981', '#F59E0B', '#FB923C', '#34D399'];
+        for (let i = 0; i < 28; i++) {
+          const el = document.createElement('div');
+          el.className = 'confetti-piece rounded-xs';
+          el.style.left = Math.random() * 100 + 'vw';
+          el.style.backgroundColor = colors[i % colors.length];
+          el.style.animationDelay = (Math.random() * 0.35) + 's';
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 2600);
+        }
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bg = type === 'error'
+          ? 'bg-red-600 text-white'
+          : 'bg-slate-900 dark:bg-orange-500 text-white';
+        toast.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-200`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 250);
+        }, 3000);
+      }
+
+      function tokenize(text) {
+        return String(text || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .split(/\s+/)
+          .filter(w => w.length > 2 && !STOP_WORDS.has(w));
+      }
+
+      function expandTokens(tokens) {
+        const set = new Set(tokens);
+        tokens.forEach(t => {
+          if (SYNONYMS[t]) {
+            SYNONYMS[t].forEach(syn => set.add(syn));
+          }
+        });
+        return set;
+      }
+
+      function computeMatchesForRequest(req) {
+        const availableGifts = state.gifts.filter(g => g.status === 'available');
+        const reqTokens = tokenize(req.description);
+        const reqExpanded = expandTokens(reqTokens);
+
+        const scored = availableGifts.map(gift => {
+          let catPts = 0;
+          let kwPts = 0;
+          let timePts = 0;
+          const reasons = [];
+
+          if (gift.category === req.category) {
+            catPts = 50;
+            reasons.push(`matches ${req.category}`);
+          } else if (gift.category === 'Other' || req.category === 'Other') {
+            catPts = 15;
+            reasons.push(`offers flexible ${gift.category} support`);
+          } else {
+            reasons.push(`brings ${gift.category} skills`);
+          }
+
+          const giftTokens = tokenize(gift.description);
+          const giftExpanded = expandTokens(giftTokens);
+          const directOverlap = [];
+          const synonymOverlap = [];
+
+          reqTokens.forEach(rt => {
+            if (giftTokens.includes(rt)) {
+              if (!directOverlap.includes(rt)) directOverlap.push(rt);
+            } else if (giftExpanded.has(rt)) {
+              if (!synonymOverlap.includes(rt)) synonymOverlap.push(rt);
+            }
+          });
+          giftTokens.forEach(gt => {
+            if (reqExpanded.has(gt) && !directOverlap.includes(gt) && !synonymOverlap.includes(gt)) {
+              synonymOverlap.push(gt);
+            }
+          });
+
+          const totalHits = directOverlap.length * 2 + synonymOverlap.length;
+          kwPts = Math.min(30, totalHits * 8);
+
+          const displayHits = [...directOverlap, ...synonymOverlap].slice(0, 2);
+          if (displayHits.length > 0) {
+            reasons.push(`overlaps on ${displayHits.map(w => `'${w}'`).join(' & ')}`);
+          }
+
+          if (Number(gift.minutes) >= Number(req.minutes)) {
+            timePts = 20;
+            reasons.push(`fits your ${req.minutes}-min window`);
+          } else {
+            timePts = 10;
+            reasons.push(`offers ${gift.minutes} mins to get started`);
+          }
+
+          const finalScore = Math.min(100, Math.max(15, catPts + kwPts + timePts));
+          const reasonSentence = `${gift.giverName} ${reasons.join(', ')}.`;
+
+          return {
+            gift,
+            score: finalScore,
+            breakdown: { catPts, kwPts, timePts },
+            reason: reasonSentence
+          };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, 3);
+      }
+
+      function computeImpactStats() {
+        const totalGifts = state.thanks.length;
+        const totalMinutes = state.thanks.reduce((sum, t) => sum + (Number(t.minutes) || 30), 0);
+        const totalHours = (totalMinutes / 60).toFixed(1).replace(/\.0$/, '');
+        const nonprofitNames = new Set(
+          state.thanks.filter(t => t.isNonprofit).map(t => t.requesterName.toLowerCase())
+        );
+        return {
+          totalGifts,
+          totalHours,
+          nonprofitsHelped: nonprofitNames.size
+        };
+      }
+
+      function updateNavHighlight() {
+        document.getElementById('demo-user-label').textContent = state.currentUser;
+        document.querySelectorAll('.nav-link').forEach(btn => {
+          const target = btn.getAttribute('data-view');
+          const active = target === currentView || (currentView === 'match' && target === 'request') || (currentView === 'thank' && target === 'request');
+          if (active) {
+            btn.className = 'nav-link px-3 py-2 rounded-lg text-sm font-semibold bg-orange-500 text-white shadow-xs transition cursor-pointer';
+          } else {
+            btn.className = 'nav-link px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-orange-100 dark:hover:bg-slate-800 transition cursor-pointer';
+          }
+        });
+      }
+
+      function navigate(view) {
+        currentView = view;
+        document.getElementById('mobile-nav').classList.add('hidden');
+        updateNavHighlight();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderHome(root) {
+        const stats = computeImpactStats();
+        const openRequests = state.requests.filter(r => r.status === 'open');
+        const availableGifts = state.gifts.filter(g => g.status === 'available');
+        const filteredGifts = state.filterCategory === 'All'
+          ? availableGifts
+          : availableGifts.filter(g => g.category === state.filterCategory);
+        const latestThanks = state.thanks[0];
+
+        root.innerHTML = `
+          <!-- Hero -->
+          <section class="rounded-3xl bg-gradient-to-br from-orange-500 to-amber-500 text-white p-6 sm:p-10 shadow-lg mb-6">
+            <div class="max-w-2xl">
+              <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/20 mb-3">
+                Don't just say thanks, give something back
+              </span>
+              <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">
+                Turn 30 minutes of your skill into real help for a nonprofit.
+              </h1>
+              <p class="text-orange-50 text-base sm:text-lg mb-6">
+                Students 13+ share quick gifts of design, translation, tutoring, writing, and tech help—matched in real time with zero personal contact info exposed.
+              </p>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <button id="hero-offer-btn" class="px-6 py-3.5 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-bold text-base shadow-sm transition cursor-pointer">
+                  + Offer a Skill Gift
+                </button>
+                <button id="hero-request-btn" class="px-6 py-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-900 text-white font-bold text-base shadow-sm transition cursor-pointer">
+                  Request Help for a Nonprofit
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Judge / Quick Demo Banner -->
+          <section class="rounded-2xl bg-orange-50 dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-wide text-orange-600 dark:text-orange-400">${isLiveDb ? 'Live Supabase Realtime Active' : 'Interactive Demo Ready'}</p>
+              <p class="text-sm text-slate-700 dark:text-slate-300">See the full <strong>Request &rarr; Smart Match &rarr; Thank &rarr; Wall</strong> loop in 15 seconds.</p>
+            </div>
+            <button id="guided-demo-btn" class="shrink-0 px-4 py-2 rounded-xl bg-slate-900 dark:bg-orange-500 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+              Launch Guided Demo &rarr;
+            </button>
+          </section>
+
+          <!-- Live Impact Counters -->
+          <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 shadow-xs">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Gifts Given</p>
+              <p class="text-3xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${stats.totalGifts}</p>
+            </div>
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 shadow-xs">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Hours Donated</p>
+              <p class="text-3xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${stats.totalHours} hrs</p>
+            </div>
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 shadow-xs">
+              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nonprofits Helped</p>
+              <p class="text-3xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${stats.nonprofitsHelped}</p>
+            </div>
+          </section>
+
+          ${latestThanks ? `
+          <!-- Latest Gratitude Spotlight -->
+          <section class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-5 mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Latest Gratitude &middot; ${escapeHtml(latestThanks.createdAt)}</span>
+              <p class="text-sm sm:text-base font-medium text-slate-800 dark:text-slate-200 mt-1">"${escapeHtml(latestThanks.note)}"</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">&mdash; ${escapeHtml(latestThanks.requesterName)} thanking <strong>${escapeHtml(latestThanks.giverName)}</strong> (${escapeHtml(latestThanks.skill)})</p>
+            </div>
+            <button id="spotlight-wall-btn" class="shrink-0 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer">
+              See Wall of Thanks &rarr;
+            </button>
+          </section>
+          ` : ''}
+
+          <!-- Open Nonprofit & Community Requests -->
+          <section class="mb-10">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-xl font-bold">Open Help Requests (${openRequests.length})</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Click "Find Top 3 Matches" on any request to run the deterministic scoring engine.</p>
+              </div>
+              <button id="home-new-req-btn" class="text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 cursor-pointer">+ New Request</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${openRequests.length === 0 ? `
+                <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center text-sm text-slate-500">
+                  All current requests have been matched! Submit a new request to test matching.
+                </div>
+              ` : openRequests.map(req => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                      ${req.isNonprofit ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Nonprofit</span>` : `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Community</span>`}
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(req.category)}</span>
+                      <span class="text-xs text-slate-500 dark:text-slate-400 ml-auto">${req.minutes} mins</span>
+                    </div>
+                    <h3 class="font-bold text-base mb-1">${escapeHtml(req.requesterName)}</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(req.description)}</p>
+                  </div>
+                  <button data-match-req="${req.id}" class="find-match-btn w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition cursor-pointer">
+                    Find Top 3 Matches
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- Available Skill Gifts -->
+          <section>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-xl font-bold">Available Skill Gifts (${filteredGifts.length})</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Student volunteers ready to donate 15–60 minutes.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5" id="home-cat-filters">
+                ${['All', ...CATEGORIES].map(cat => `
+                  <button data-cat="${cat}" class="cat-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${state.filterCategory === cat ? 'bg-orange-500 text-white border-orange-500' : 'bg-white dark:bg-slate-900 border-orange-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-orange-50'}">
+                    ${cat}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${filteredGifts.map(g => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-xs">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(g.category)}</span>
+                      <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${g.minutes} mins</span>
+                    </div>
+                    <p class="font-bold text-sm mb-1">${escapeHtml(g.giverName)} <span class="font-normal text-xs text-slate-400">(${g.age})</span></p>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(g.description)}</p>
+                  </div>
+                  <button data-giver="${escapeHtml(g.giverName)}" class="view-giver-btn text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline text-left cursor-pointer">
+                    View Giver Impact &rarr;
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+
+        document.getElementById('hero-offer-btn').addEventListener('click', () => navigate('offer'));
+        document.getElementById('hero-request-btn').addEventListener('click', () => navigate('request'));
+        document.getElementById('home-new-req-btn').addEventListener('click', () => navigate('request'));
+        const spotlightBtn = document.getElementById('spotlight-wall-btn');
+        if (spotlightBtn) spotlightBtn.addEventListener('click', () => navigate('wall'));
+
+        document.getElementById('guided-demo-btn').addEventListener('click', () => {
+          const openReq = state.requests.find(r => r.status === 'open');
+          if (openReq) {
+            state.activeRequestId = openReq.id;
+            saveState();
+            showToast(`Matching "${openReq.requesterName}"...`);
+            navigate('match');
+          } else {
+            navigate('request');
+          }
+        });
+
+        root.querySelectorAll('.find-match-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeRequestId = btn.getAttribute('data-match-req');
+            saveState();
+            navigate('match');
+          });
+        });
+
+        root.querySelectorAll('.cat-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.filterCategory = btn.getAttribute('data-cat');
+            saveState();
+            renderHome(root);
+          });
+        });
+
+        root.querySelectorAll('.view-giver-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.currentUser = btn.getAttribute('data-giver');
+            saveState();
+            navigate('profile');
+          });
+        });
+      }
+
+      function renderSafetyBanner() {
+        return `
+          <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 mb-6 flex items-start gap-3">
+            <span class="text-amber-600 dark:text-amber-400 font-bold text-lg leading-none">&#9888;</span>
+            <p class="text-sm text-amber-900 dark:text-amber-200 font-medium">
+              For safety, never share personal contact info (email, phone, or social handles). Keep all matching inside the app.
+            </p>
+          </div>
+        `;
+      }
+
+      function renderOffer(root) {
+        root.innerHTML = `
+          <div class="max-w-xl mx-auto">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h1 class="text-2xl sm:text-3xl font-extrabold">Offer a Skill Gift</h1>
+              <button id="autofill-offer-btn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-slate-800 text-orange-800 dark:text-orange-300 cursor-pointer">
+                Auto-Fill Sample
+              </button>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Share 15–60 minutes of a skill you enjoy to help a nonprofit or student.</p>
+            ${renderSafetyBanner()}
+            <form id="offer-form" class="rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+              <div id="offer-error" class="hidden rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300 font-medium"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="sm:col-span-2">
+                  <label class="block text-sm font-semibold mb-1" for="offer-name">Your Name</label>
+                  <input id="offer-name" type="text" required maxlength="40" value="${escapeHtml(state.currentUser)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold mb-1" for="offer-age">Age (13+)</label>
+                  <input id="offer-age" type="number" required min="5" max="99" placeholder="e.g. 16" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold mb-1" for="offer-category">Skill Category</label>
+                  <select id="offer-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold mb-1" for="offer-minutes">Minutes Available</label>
+                  <select id="offer-minutes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <option value="15">15 minutes</option>
+                    <option value="30" selected>30 minutes</option>
+                    <option value="60">60 minutes</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold mb-1" for="offer-desc">What can you help with?</label>
+                <textarea id="offer-desc" rows="3" required maxlength="240" placeholder="e.g., I can design an adoption flyer or social graphic for a local shelter." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition cursor-pointer">
+                Publish Skill Gift
+              </button>
+            </form>
+          </div>
+        `;
+
+        document.getElementById('autofill-offer-btn').addEventListener('click', () => {
+          document.getElementById('offer-name').value = 'Aria Lin';
+          document.getElementById('offer-age').value = '16';
+          document.getElementById('offer-category').value = 'Design';
+          document.getElementById('offer-minutes').value = '30';
+          document.getElementById('offer-desc').value = 'I can design a colorful animal shelter adoption flyer or event poster in 30 minutes.';
+        });
+
+        document.getElementById('offer-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errBox = document.getElementById('offer-error');
+          const name = document.getElementById('offer-name').value.trim();
+          const age = parseInt(document.getElementById('offer-age').value, 10);
+          const category = document.getElementById('offer-category').value;
+          const minutes = parseInt(document.getElementById('offer-minutes').value, 10);
+          const description = document.getElementById('offer-desc').value.trim();
+
+          if (isNaN(age) || age < 13) {
+            errBox.textContent = 'Sorry! SkillGift is only for students aged 13 or older for online safety.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          errBox.classList.add('hidden');
+
+          if (isLiveDb && sbClient) {
+            const { data, error } = await sbClient
+              .from('gifts')
+              .insert([{ giver_name: name, age, category, description, minutes, status: 'available' }])
+              .select();
+            if (error) {
+              showToast('Could not save gift to Supabase: ' + error.message, 'error');
+              return;
+            }
+            if (data && data[0]) {
+              state.gifts.unshift(mapGiftFromDb(data[0]));
+            }
+          } else {
+            state.gifts.unshift({
+              id: 'g_' + Date.now(),
+              giverName: name,
+              age,
+              category,
+              description,
+              minutes,
+              status: 'available'
+            });
+          }
+
+          state.currentUser = name;
+          saveState();
+          showToast('Your skill gift is live!');
+          navigate('home');
+        });
+      }
+
+      function renderRequest(root) {
+        root.innerHTML = `
+          <div class="max-w-xl mx-auto">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h1 class="text-2xl sm:text-3xl font-extrabold">Request Help</h1>
+              <button id="autofill-req-btn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-slate-800 text-orange-800 dark:text-orange-300 cursor-pointer">
+                Auto-Fill Sample
+              </button>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Describe a small task for your nonprofit or community project and get matched instantly.</p>
+            ${renderSafetyBanner()}
+            <form id="request-form" class="rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+              <div>
+                <label class="block text-sm font-semibold mb-1" for="req-name">Organization or Your Name</label>
+                <input id="req-name" type="text" required maxlength="60" placeholder="e.g., Riverdale Animal Shelter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+              </div>
+              <label class="flex items-center gap-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 cursor-pointer">
+                <input id="req-nonprofit" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                <div>
+                  <span class="text-sm font-semibold text-emerald-900 dark:text-emerald-200">This is for a Nonprofit or Community Organization</span>
+                  <p class="text-xs text-emerald-700 dark:text-emerald-400">Adds a verified Nonprofit badge on your request and Wall of Thanks card.</p>
+                </div>
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold mb-1" for="req-category">Category Needed</label>
+                  <select id="req-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold mb-1" for="req-minutes">Preferred Time</label>
+                  <select id="req-minutes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <option value="15">15 minutes</option>
+                    <option value="30" selected>30 minutes</option>
+                    <option value="60">60 minutes</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold mb-1" for="req-desc">What do you need help with?</label>
+                <textarea id="req-desc" rows="3" required maxlength="240" placeholder="e.g., We need a bright adoption flyer for our weekend animal shelter event." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition cursor-pointer">
+                Find Top 3 Skill Matches
+              </button>
+            </form>
+          </div>
+        `;
+
+        document.getElementById('autofill-req-btn').addEventListener('click', () => {
+          document.getElementById('req-name').value = 'Westside Community Food Pantry';
+          document.getElementById('req-nonprofit').checked = true;
+          document.getElementById('req-category').value = 'Translation';
+          document.getElementById('req-minutes').value = '30';
+          document.getElementById('req-desc').value = 'Need Spanish translation for our Thanksgiving food pantry hours sign and welcome flyer.';
+        });
+
+        document.getElementById('request-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const requesterName = document.getElementById('req-name').value.trim();
+          const isNonprofit = document.getElementById('req-nonprofit').checked;
+          const category = document.getElementById('req-category').value;
+          const description = document.getElementById('req-desc').value.trim();
+          const minutes = parseInt(document.getElementById('req-minutes').value, 10);
+
+          let newReq;
+          if (isLiveDb && sbClient) {
+            const { data, error } = await sbClient
+              .from('requests')
+              .insert([{ requester_name: requesterName, is_nonprofit: isNonprofit, category, description, minutes, status: 'open' }])
+              .select();
+            if (error) {
+              showToast('Could not save request: ' + error.message, 'error');
+              return;
+            }
+            newReq = mapRequestFromDb(data[0]);
+            state.requests.unshift(newReq);
+          } else {
+            newReq = {
+              id: 'r_' + Date.now(),
+              requesterName,
+              isNonprofit,
+              category,
+              description,
+              minutes,
+              status: 'open'
+            };
+            state.requests.unshift(newReq);
+          }
+
+          state.activeRequestId = newReq.id;
+          saveState();
+          navigate('match');
+        });
+      }
+
+      function renderMatch(root) {
+        const req = state.requests.find(r => r.id === state.activeRequestId) || state.requests.find(r => r.status === 'open');
+        if (!req) {
+          root.innerHTML = `
+            <div class="max-w-xl mx-auto text-center p-8 rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800">
+              <h2 class="text-xl font-bold mb-2">No Open Request Selected</h2>
+              <p class="text-sm text-slate-500 mb-4">Submit a new help request to see the top 3 smart matches.</p>
+              <button id="go-req-btn" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-semibold text-sm cursor-pointer">Create a Request</button>
+            </div>
+          `;
+          document.getElementById('go-req-btn').addEventListener('click', () => navigate('request'));
+          return;
+        }
+
+        const topMatches = computeMatchesForRequest(req);
+
+        root.innerHTML = `
+          <div class="max-w-3xl mx-auto">
+            <button id="back-home-btn" class="text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline mb-4 inline-block cursor-pointer">&larr; Back to Home</button>
+
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-5 mb-6">
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                ${req.isNonprofit ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Nonprofit</span>` : ''}
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(req.category)}</span>
+                <span class="text-xs text-slate-500">${req.minutes} mins needed</span>
+              </div>
+              <h1 class="text-xl font-extrabold mb-1">Top 3 Matches for ${escapeHtml(req.requesterName)}</h1>
+              <p class="text-sm text-slate-600 dark:text-slate-300">"${escapeHtml(req.description)}"</p>
+            </div>
+
+            <div class="space-y-4">
+              ${topMatches.length === 0 ? `
+                <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center text-sm text-slate-500">
+                  No available gifts left! Offer a new gift to match this request.
+                </div>
+              ` : topMatches.map((m, idx) => `
+                <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${idx === 0 ? 'border-orange-500 shadow-md' : 'border-orange-200/80 dark:border-slate-800'} p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-2 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-orange-500 text-white">
+                        ${m.score}% Match
+                      </span>
+                      ${idx === 0 ? `<span class="text-xs font-bold text-orange-600 dark:text-orange-400">Best Fit</span>` : ''}
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHtml(m.gift.category)} &middot; ${m.gift.minutes} mins</span>
+                    </div>
+                    <h2 class="font-bold text-lg">${escapeHtml(m.gift.giverName)} <span class="text-xs font-normal text-slate-400">(Age ${m.gift.age})</span></h2>
+                    <p class="text-sm text-slate-700 dark:text-slate-300">${escapeHtml(m.gift.description)}</p>
+                    <p class="text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-lg inline-block">
+                      Why it fits: ${escapeHtml(m.reason)}
+                    </p>
+                    <div class="flex flex-wrap gap-1.5 pt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Category +${m.breakdown.catPts}</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Keywords +${m.breakdown.kwPts}</span>
+                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Time Fit +${m.breakdown.timePts}</span>
+                    </div>
+                  </div>
+                  <button data-gift-id="${m.gift.id}" data-score="${m.score}" data-reason="${escapeHtml(m.reason)}" class="accept-match-btn shrink-0 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition cursor-pointer">
+                    Accept Match
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('back-home-btn').addEventListener('click', () => navigate('home'));
+
+        root.querySelectorAll('.accept-match-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const giftId = btn.getAttribute('data-gift-id');
+            const score = parseInt(btn.getAttribute('data-score'), 10);
+            const reason = btn.getAttribute('data-reason');
+
+            const gift = state.gifts.find(g => g.id === giftId);
+            if (gift) gift.status = 'matched';
+            req.status = 'matched';
+
+            let matchObj;
+            if (isLiveDb && sbClient) {
+              await sbClient.from('gifts').update({ status: 'matched' }).eq('id', giftId);
+              await sbClient.from('requests').update({ status: 'matched' }).eq('id', req.id);
+              const { data } = await sbClient
+                .from('matches')
+                .insert([{ gift_id: giftId, request_id: req.id, score, reason }])
+                .select();
+              matchObj = {
+                id: (data && data[0]) ? data[0].id : 'm_' + Date.now(),
+                giftId,
+                requestId: req.id,
+                score,
+                reason
+              };
+            } else {
+              matchObj = {
+                id: 'm_' + Date.now(),
+                giftId,
+                requestId: req.id,
+                score,
+                reason
+              };
+            }
+
+            state.matches.unshift(matchObj);
+            state.activeMatchId = matchObj.id;
+            saveState();
+            showToast('Match accepted! Mark it complete & send thanks.');
+            navigate('thank');
+          });
+        });
+      }
+
+      function renderThank(root) {
+        const match = state.matches.find(m => m.id === state.activeMatchId);
+        const gift = match ? state.gifts.find(g => g.id === match.giftId) : null;
+        const req = match ? state.requests.find(r => r.id === match.requestId) : null;
+
+        if (!match || !gift || !req) {
+          root.innerHTML = `
+            <div class="max-w-xl mx-auto text-center p-8 rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800">
+              <h2 class="text-xl font-bold mb-2">No Active Match</h2>
+              <p class="text-sm text-slate-500 mb-4">Accept a match first to complete it and post a thank-you note.</p>
+              <button id="go-home-btn" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-semibold text-sm cursor-pointer">Go Home</button>
+            </div>
+          `;
+          document.getElementById('go-home-btn').addEventListener('click', () => navigate('home'));
+          return;
+        }
+
+        const presets = {
+          warm: `Thank you so much, ${gift.giverName}! Your ${gift.minutes} minutes of ${gift.category.toLowerCase()} help meant the world to us and made a real difference today.`,
+          nonprofit: `Huge thanks to ${gift.giverName} for donating ${gift.minutes} minutes of ${gift.category.toLowerCase()} support to ${req.requesterName}! Gifts like yours keep small teams moving forward.`,
+          cheerful: `You rock, ${gift.giverName}! Thanks for sharing your ${gift.category.toLowerCase()} skills—super fast, thoughtful, and genuinely helpful!`
+        };
+
+        root.innerHTML = `
+          <div class="max-w-xl mx-auto">
+            <h1 class="text-2xl sm:text-3xl font-extrabold mb-2">Complete &amp; Say Thank You</h1>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Mark this skill gift completed and share a note on the public Wall of Thanks.</p>
+
+            <div class="rounded-2xl bg-orange-50 dark:bg-slate-800/80 border border-orange-200 dark:border-slate-700 p-4 mb-6">
+              <div class="flex items-center justify-between text-sm font-semibold mb-1">
+                <span>${escapeHtml(gift.giverName)} &rarr; ${escapeHtml(req.requesterName)}</span>
+                <span class="text-orange-600 dark:text-orange-400">${gift.category} &middot; ${gift.minutes}m</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(gift.description)}</p>
+            </div>
+
+            <form id="thank-form" class="rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">One-Click Thank-You Presets (No AI)</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-preset="warm" class="preset-btn px-3 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-orange-800 dark:text-orange-300 text-xs font-semibold transition cursor-pointer">Warm &amp; Heartfelt</button>
+                  <button type="button" data-preset="nonprofit" class="preset-btn px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-emerald-800 dark:text-emerald-300 text-xs font-semibold transition cursor-pointer">Nonprofit Impact</button>
+                  <button type="button" data-preset="cheerful" class="preset-btn px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-800 dark:text-amber-300 text-xs font-semibold transition cursor-pointer">Short &amp; Cheerful</button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold mb-1" for="thank-note">Your Thank-You Note</label>
+                <textarea id="thank-note" rows="4" required maxlength="300" placeholder="Write how this gift helped your organization or project..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">${escapeHtml(presets.nonprofit)}</textarea>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition cursor-pointer">
+                Mark Completed &amp; Post to Wall of Thanks
+              </button>
+            </form>
+          </div>
+        `;
+
+        root.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-preset');
+            document.getElementById('thank-note').value = presets[key];
+          });
+        });
+
+        document.getElementById('thank-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const note = document.getElementById('thank-note').value.trim();
+          gift.status = 'completed';
+          req.status = 'completed';
+
+          if (isLiveDb && sbClient) {
+            await sbClient.from('gifts').update({ status: 'completed' }).eq('id', gift.id);
+            await sbClient.from('requests').update({ status: 'completed' }).eq('id', req.id);
+            const { data, error } = await sbClient
+              .from('thanks')
+              .insert([{
+                match_id: String(match.id),
+                giver_name: gift.giverName,
+                requester_name: req.requesterName,
+                is_nonprofit: req.isNonprofit,
+                skill: gift.category,
+                note,
+                minutes: gift.minutes
+              }])
+              .select();
+            if (error) {
+              showToast('Could not post thank-you: ' + error.message, 'error');
+              return;
+            }
+            if (data && data[0]) {
+              state.thanks.unshift(mapThanksFromDb(data[0]));
+            }
+          } else {
+            const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            state.thanks.unshift({
+              id: 't_' + Date.now(),
+              matchId: match.id,
+              giverName: gift.giverName,
+              requesterName: req.requesterName,
+              isNonprofit: req.isNonprofit,
+              skill: gift.category,
+              note,
+              createdAt: dateStr,
+              minutes: gift.minutes
+            });
+          }
+
+          state.activeMatchId = null;
+          state.activeRequestId = null;
+          saveState();
+          launchConfetti();
+          showToast('Thank-you posted! Impact counters updated.');
+          navigate('wall');
+        });
+      }
+
+      function renderWall(root) {
+        let cards = state.thanks;
+        if (state.wallCategory !== 'All') {
+          cards = cards.filter(c => c.skill === state.wallCategory);
+        }
+        if (state.wallNonprofitOnly) {
+          cards = cards.filter(c => c.isNonprofit);
+        }
+
+        root.innerHTML = `
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold mb-1">Wall of Thanks</h1>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Real gratitude from nonprofits and students helped on SkillGift.</p>
+              </div>
+              <label class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 cursor-pointer self-start">
+                <input id="wall-np-toggle" type="checkbox" ${state.wallNonprofitOnly ? 'checked' : ''} class="accent-emerald-600" />
+                Nonprofits Only
+              </label>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 mb-6">
+              ${['All', ...CATEGORIES].map(cat => `
+                <button data-wall-cat="${cat}" class="wall-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${state.wallCategory === cat ? 'bg-orange-500 text-white border-orange-500' : 'bg-white dark:bg-slate-900 border-orange-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+                  ${cat}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${cards.length === 0 ? `
+                <div class="col-span-full p-8 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center text-sm text-slate-500">
+                  No thank-you cards match this filter yet.
+                </div>
+              ` : cards.map(c => `
+                <article class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(c.skill)}</span>
+                      ${c.isNonprofit ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Nonprofit</span>` : ''}
+                      <span class="text-xs text-slate-400 ml-auto">${escapeHtml(c.createdAt)}</span>
+                    </div>
+                    <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed mb-3">"${escapeHtml(c.note)}"</p>
+                  </div>
+                  <div class="pt-3 border-t border-orange-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">From <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(c.requesterName)}</strong></span>
+                    <button data-giver="${escapeHtml(c.giverName)}" class="wall-giver-btn font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">
+                      Giver: ${escapeHtml(c.giverName)} &rarr;
+                    </button>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('wall-np-toggle').addEventListener('change', (e) => {
+          state.wallNonprofitOnly = e.target.checked;
+          saveState();
+          renderWall(root);
+        });
+
+        root.querySelectorAll('.wall-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.wallCategory = btn.getAttribute('data-wall-cat');
+            saveState();
+            renderWall(root);
+          });
+        });
+
+        root.querySelectorAll('.wall-giver-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.currentUser = btn.getAttribute('data-giver');
+            saveState();
+            navigate('profile');
+          });
+        });
+      }
+
+      function renderProfile(root) {
+        const user = state.currentUser;
+        const userThanks = state.thanks.filter(t => t.giverName.toLowerCase() === user.toLowerCase());
+        const totalGifts = userThanks.length;
+        const totalMins = userThanks.reduce((s, t) => s + (Number(t.minutes) || 30), 0);
+        const totalHrs = (totalMins / 60).toFixed(1).replace(/\.0$/, '');
+        const nonprofitsCount = new Set(userThanks.filter(t => t.isNonprofit).map(t => t.requesterName.toLowerCase())).size;
+
+        const catCounts = {};
+        CATEGORIES.forEach(c => { catCounts[c] = 0; });
+        state.thanks.forEach(t => {
+          catCounts[t.skill] = (catCounts[t.skill] || 0) + 1;
+        });
+        const maxCat = Math.max(1, ...Object.values(catCounts));
+
+        root.innerHTML = `
+          <div class="space-y-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold">${escapeHtml(user)}'s Impact</h1>
+                <p class="text-sm text-slate-600 dark:text-slate-400">Completed skill gifts and printable Certificate of Kindness.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="copy-impact-btn" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 hover:bg-orange-50 text-slate-800 dark:text-slate-200 font-semibold text-sm transition cursor-pointer">
+                  Copy Impact Summary
+                </button>
+                <button id="print-cert-btn" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
+                  Print / Save PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Giver Stats -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-4">
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 text-center">
+                <p class="text-xs text-slate-500 font-semibold">Gifts Completed</p>
+                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${totalGifts}</p>
+              </div>
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 text-center">
+                <p class="text-xs text-slate-500 font-semibold">Hours Donated</p>
+                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${totalHrs}</p>
+              </div>
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 text-center">
+                <p class="text-xs text-slate-500 font-semibold">Nonprofits Helped</p>
+                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${nonprofitsCount}</p>
+              </div>
+            </div>
+
+            <!-- Printable Certificate of Kindness -->
+            <div id="certificate-printable" class="rounded-3xl bg-white dark:bg-slate-900 border-4 border-orange-400 p-8 sm:p-10 text-center shadow-md">
+              <p class="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-2">SkillGift &middot; Thanksgiving Thank You Hackathon</p>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">Certificate of Kindness</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">This certifies that</p>
+              <p class="text-3xl font-extrabold text-slate-900 dark:text-white mb-4 underline decoration-orange-400 decoration-2 underline-offset-8">${escapeHtml(user)}</p>
+              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 max-w-lg mx-auto mb-6">
+                has generously donated <strong>${totalHrs} hours</strong> across <strong>${totalGifts} skill gift${totalGifts === 1 ? '' : 's'}</strong>, supporting <strong>${nonprofitsCount} nonprofit${nonprofitsCount === 1 ? '' : 's'}</strong> and community members.
+              </p>
+              <div class="inline-block px-4 py-1.5 rounded-full bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 text-xs font-bold">
+                "Don't just say thanks, give something back."
+              </div>
+            </div>
+
+            <!-- Community Impact by Category -->
+            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-5">
+              <h3 class="font-bold text-base mb-4">Community Gifts by Category</h3>
+              <div class="space-y-3">
+                ${CATEGORIES.map(cat => {
+                  const count = catCounts[cat] || 0;
+                  const pct = Math.round((count / maxCat) * 100);
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>${cat}</span>
+                        <span>${count}</span>
+                      </div>
+                      <div class="w-full h-2.5 rounded-full bg-orange-100 dark:bg-slate-800 overflow-hidden">
+                        <div class="h-full bg-orange-500 rounded-full" style="width: ${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('print-cert-btn').addEventListener('click', () => {
+          window.print();
+        });
+
+        document.getElementById('copy-impact-btn').addEventListener('click', () => {
+          const summary = `${user} donated ${totalHrs} hours across ${totalGifts} skill gifts on SkillGift, helping ${nonprofitsCount} nonprofit(s)!`;
+          copyText(summary);
+        });
+      }
+
+      function render() {
+        const root = document.getElementById('app-main');
+        if (currentView === 'home') renderHome(root);
+        else if (currentView === 'offer') renderOffer(root);
+        else if (currentView === 'request') renderRequest(root);
+        else if (currentView === 'match') renderMatch(root);
+        else if (currentView === 'thank') renderThank(root);
+        else if (currentView === 'wall') renderWall(root);
+        else if (currentView === 'profile') renderProfile(root);
+      }
+
+      document.getElementById('nav-brand').addEventListener('click', () => navigate('home'));
+      document.querySelectorAll('.nav-link').forEach(btn => {
+        btn.addEventListener('click', () => navigate(btn.getAttribute('data-view')));
+      });
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('mobile-nav').classList.toggle('hidden');
+      });
+
+      document.getElementById('dark-mode-btn').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        document.documentElement.classList.toggle('dark', state.darkMode);
+        saveState();
+      });
+
+      document.getElementById('reset-demo-btn').addEventListener('click', () => {
+        state = createSeedState();
+        document.documentElement.classList.toggle('dark', state.darkMode);
+        saveState();
+        showToast('Local data reset to defaults.');
+        if (isLiveDb) syncFromSupabase();
+        else navigate('home');
+      });
+
+      // User & Supabase Auth Modal
+      const userModal = document.getElementById('user-modal');
+      const userInput = document.getElementById('user-switch-input');
+      const tabGuestBtn = document.getElementById('tab-guest-btn');
+      const tabAuthBtn = document.getElementById('tab-auth-btn');
+      const guestForm = document.getElementById('user-switch-form');
+      const authBox = document.getElementById('supabase-auth-box');
+
+      function setProfileTab(mode) {
+        if (mode === 'guest') {
+          tabGuestBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer';
+          tabAuthBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
+          guestForm.classList.remove('hidden');
+          authBox.classList.add('hidden');
+        } else {
+          tabAuthBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer';
+          tabGuestBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
+          guestForm.classList.add('hidden');
+          authBox.classList.remove('hidden');
+        }
+      }
+
+      tabGuestBtn.addEventListener('click', () => setProfileTab('guest'));
+      tabAuthBtn.addEventListener('click', () => setProfileTab('auth'));
+
+      document.getElementById('demo-user-btn').addEventListener('click', () => {
+        userInput.value = state.currentUser;
+        const quickNames = ['Maya Chen', 'Liam Patel', 'Sofia Rodriguez', 'Noah Kim', 'Aisha Mohammed'];
+        document.getElementById('quick-users').innerHTML = quickNames.map(n => `
+          <button type="button" data-qname="${n}" class="quick-name-btn text-xs px-2.5 py-1 rounded-full bg-orange-100 dark:bg-slate-800 hover:bg-orange-200 dark:hover:bg-slate-700 font-medium cursor-pointer">${n}</button>
+        `).join('');
+        document.querySelectorAll('.quick-name-btn').forEach(b => {
+          b.addEventListener('click', () => { userInput.value = b.getAttribute('data-qname'); });
+        });
+        userModal.classList.remove('hidden');
+      });
+
+      document.getElementById('close-user-modal').addEventListener('click', () => {
+        userModal.classList.add('hidden');
+      });
+
+      guestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = userInput.value.trim();
+        if (val) {
+          state.currentUser = val;
+          saveState();
+          updateNavHighlight();
+          if (currentView === 'profile' || currentView === 'offer') render();
+          showToast(`Signed in as ${val}`);
+        }
+        userModal.classList.add('hidden');
+      });
+
+      function showAuthErr(msg) {
+        const box = document.getElementById('auth-error-msg');
+        if (!msg) {
+          box.classList.add('hidden');
+        } else {
+          box.textContent = msg;
+          box.classList.remove('hidden');
+        }
+      }
+
+      document.getElementById('auth-email-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sbClient) { showAuthErr('Connect Supabase DB first.'); return; }
+        showAuthErr('');
+        const email = document.getElementById('auth-email-input').value.trim();
+        const password = document.getElementById('auth-password-input').value;
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthErr(error.message);
+        } else {
+          updateAuthUi(data.session);
+          userModal.classList.add('hidden');
+          showToast('Logged in!');
+          render();
+        }
+      });
+
+      document.getElementById('auth-signup-btn').addEventListener('click', async () => {
+        if (!sbClient) { showAuthErr('Connect Supabase DB first.'); return; }
+        showAuthErr('');
+        const displayName = document.getElementById('auth-name-input').value.trim();
+        const email = document.getElementById('auth-email-input').value.trim();
+        const password = document.getElementById('auth-password-input').value;
+        if (!email || password.length < 6) {
+          showAuthErr('Enter a valid email and password (6+ characters).');
+          return;
+        }
+        const { data, error } = await sbClient.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: displayName || email.split('@')[0] } }
+        });
+        if (error) {
+          showAuthErr(error.message);
+        } else if (data.session) {
+          updateAuthUi(data.session);
+          userModal.classList.add('hidden');
+          showToast('Account created & signed in!');
+          render();
+        } else {
+          showToast('Account created! Check your email to confirm.');
+          userModal.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('auth-magic-btn').addEventListener('click', async () => {
+        if (!sbClient) { showAuthErr('Connect Supabase DB first.'); return; }
+        showAuthErr('');
+        const email = document.getElementById('auth-email-input').value.trim();
+        if (!email) { showAuthErr('Enter your email first.'); return; }
+        const { error } = await sbClient.auth.signInWithOtp({ email });
+        if (error) {
+          showAuthErr(error.message);
+        } else {
+          showToast('Magic link sent! Check your email.');
+          userModal.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('auth-signout-btn').addEventListener('click', async () => {
+        if (sbClient) await sbClient.auth.signOut();
+        updateAuthUi(null);
+        showToast('Signed out.');
+        render();
+      });
+
+      // Supabase Config Modal
+      const dbModal = document.getElementById('db-modal');
+      document.getElementById('db-status-btn').addEventListener('click', () => {
+        const cfg = getSupabaseConfig();
+        document.getElementById('sb-url-input').value = cfg ? cfg.url : '';
+        document.getElementById('sb-key-input').value = cfg ? cfg.key : '';
+        dbModal.classList.remove('hidden');
+      });
+
+      document.getElementById('close-db-modal').addEventListener('click', () => {
+        dbModal.classList.add('hidden');
+      });
+
+      document.getElementById('db-config-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = document.getElementById('sb-url-input').value.trim();
+        const key = document.getElementById('sb-key-input').value.trim();
+        try {
+          localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
+        } catch (err) {}
+        dbModal.classList.add('hidden');
+        showToast('Connecting to Supabase...');
+        await initSupabase();
+      });
+
+      document.getElementById('sb-disconnect-btn').addEventListener('click', () => {
+        try { localStorage.removeItem(SB_CONFIG_KEY); } catch (err) {}
+        if (sbClient && sbRealtimeChannel) sbClient.removeChannel(sbRealtimeChannel);
+        sbClient = null;
+        isLiveDb = false;
+        state = loadState();
+        updateDbBadge();
+        dbModal.classList.add('hidden');
+        showToast('Switched to Local Preview Mode.');
+        render();
+      });
+
+      updateNavHighlight();
+      updateDbBadge();
+      render();
+      initSupabase();
+    })();
+  </script>
+</body>
+</html>
