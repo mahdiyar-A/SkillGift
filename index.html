@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkillGift — Don't Just Say Thanks, Give Something Back</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='38' fill='white'%3ES%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
   <script>
@@ -84,12 +85,12 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-2">
-        <button id="db-status-btn" class="text-xs px-2.5 py-1.5 rounded-lg border font-semibold transition cursor-pointer flex items-center gap-1.5" title="Configure Supabase real-time database">
-          <span id="db-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span id="db-status-label">Connect DB</span>
-        </button>
-        <button id="demo-user-btn" class="text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-orange-100/80 hover:bg-orange-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium border border-orange-200 dark:border-slate-700 truncate max-w-[140px] cursor-pointer" title="Account or Guest profile">
-          Hi, <span id="demo-user-label">Maya Chen</span>
+        <span id="db-status-pill" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-semibold">
+          <span id="db-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="db-status-label">Live Sync</span>
+        </span>
+        <button id="demo-user-btn" class="text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-orange-100/80 hover:bg-orange-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium border border-orange-200 dark:border-slate-700 truncate max-w-[160px] cursor-pointer" title="Switch demo role or sign in">
+          Role: <span id="demo-user-label">Teen Volunteer</span>
         </button>
         <button id="dark-mode-btn" class="p-2 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Toggle dark mode" title="Toggle dark mode">
           <svg id="icon-moon" class="w-4 h-4 text-slate-700 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
@@ -119,25 +120,25 @@
   <!-- Footer -->
   <footer class="border-t border-orange-200/70 dark:border-slate-800 mt-12 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
     <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p>SkillGift &middot; Built for students (13+) helping nonprofits &amp; communities. Deterministic matching + Supabase Auth &amp; Realtime.</p>
+      <p>SkillGift &middot; Built for students (13+) helping nonprofits. Deterministic matching + Supabase Realtime (Zero AI APIs).</p>
       <button id="reset-demo-btn" class="px-3 py-1.5 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 font-medium text-slate-700 dark:text-slate-300 transition cursor-pointer">
         Reset Local Data
       </button>
     </div>
   </footer>
 
-  <!-- Profile & Supabase Auth Modal -->
+  <!-- Demo Role Switcher & Supabase Auth Modal -->
   <div id="user-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg">Account &amp; Demo Profile</h3>
+        <h3 class="font-bold text-lg">Demo Role &amp; Account</h3>
         <button id="close-user-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
       </div>
 
-      <!-- Signed-in banner (shown when Supabase user is authenticated) -->
+      <!-- Signed-in banner -->
       <div id="auth-signed-in-box" class="hidden rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center justify-between gap-2">
         <div>
-          <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Signed in with Supabase</p>
+          <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Authenticated Account</p>
           <p id="auth-user-email" class="text-xs text-emerald-700 dark:text-emerald-400"></p>
         </div>
         <button id="auth-signout-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 cursor-pointer">
@@ -147,24 +148,44 @@
 
       <!-- Mode Tabs -->
       <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-orange-50 dark:bg-slate-800">
-        <button id="tab-guest-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer">Guest Demo (No Login)</button>
+        <button id="tab-guest-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer">1-Click Demo Roles</button>
         <button id="tab-auth-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Email Sign In / Up</button>
       </div>
 
-      <!-- Guest Form -->
+      <!-- Demo Role Switcher Form -->
       <form id="user-switch-form" class="space-y-3">
-        <p class="text-xs text-slate-500 dark:text-slate-400">Jump straight into the demo with any display name—no password needed.</p>
-        <input id="user-switch-input" type="text" required maxlength="40" placeholder="Enter your name (e.g., Maya Chen)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-        <div class="flex flex-wrap gap-1.5" id="quick-users"></div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Pick a preset demo profile to test 13+ safety checks and nonprofit workflows in 1 click:</p>
+        <div class="grid grid-cols-2 gap-2" id="preset-roles">
+          <button type="button" data-rname="Maya Chen" data-rage="16" data-rlabel="Teen Volunteer (16)" class="role-preset-btn p-2.5 rounded-xl border border-orange-200 dark:border-slate-700 bg-orange-50/60 dark:bg-slate-800 text-left hover:border-orange-400 cursor-pointer">
+            <p class="text-xs font-bold">Teen Volunteer</p>
+            <p class="text-[11px] text-slate-500">Maya Chen &middot; Age 16</p>
+          </button>
+          <button type="button" data-rname="Leo (Test Under-13)" data-rage="11" data-rlabel="Under-13 Blocked Test" class="role-preset-btn p-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/50 dark:bg-red-950/30 text-left hover:border-red-400 cursor-pointer">
+            <p class="text-xs font-bold text-red-700 dark:text-red-300">Under-13 Test</p>
+            <p class="text-[11px] text-red-600/80 dark:text-red-400">Age 11 (Tests Block)</p>
+          </button>
+          <button type="button" data-rname="Riverdale Animal Shelter" data-rage="18" data-rlabel="Verified Nonprofit" class="role-preset-btn p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30 text-left hover:border-emerald-400 cursor-pointer">
+            <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Verified Nonprofit</p>
+            <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400">Riverdale Shelter</p>
+          </button>
+          <button type="button" data-rname="Jordan (Student)" data-rage="14" data-rlabel="Student Requester" class="role-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left hover:border-orange-400 cursor-pointer">
+            <p class="text-xs font-bold">Student Requester</p>
+            <p class="text-[11px] text-slate-500">Jordan &middot; Age 14</p>
+          </button>
+        </div>
+        <div class="pt-1">
+          <label class="block text-xs font-semibold mb-1" for="user-switch-input">Or custom demo name</label>
+          <input id="user-switch-input" type="text" required maxlength="40" placeholder="Enter your name (e.g., Maya Chen)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition cursor-pointer">
-          Continue as Guest
+          Apply Demo Profile
         </button>
       </form>
 
       <!-- Supabase Email/Password Auth Panel -->
       <div id="supabase-auth-box" class="hidden space-y-3">
         <div id="auth-not-connected-msg" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-300">
-          Connect your Supabase URL &amp; Anon Key first (click <strong>Connect DB</strong> in the header) to enable real accounts.
+          Running in offline preview mode.
         </div>
         <form id="auth-email-form" class="space-y-3">
           <div id="auth-error-msg" class="hidden rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-2.5 text-xs text-red-700 dark:text-red-300 font-medium"></div>
@@ -196,37 +217,6 @@
     </div>
   </div>
 
-  <!-- Supabase Setup Modal -->
-  <div id="db-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg">Connect Supabase (Real-Time DB)</h3>
-        <button id="close-db-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
-      </div>
-      <p class="text-xs text-slate-600 dark:text-slate-300">
-        Paste your Supabase Project URL and Anon Public Key (or hardcode them in <code>index.html</code> before deploying to Vercel). Once connected, all gifts, requests, auth, and thank-you notes sync live across users.
-      </p>
-      <form id="db-config-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold mb-1" for="sb-url-input">Supabase Project URL</label>
-          <input id="sb-url-input" type="url" required placeholder="https://xxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold mb-1" for="sb-key-input">Supabase Anon Key</label>
-          <input id="sb-key-input" type="text" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-        </div>
-        <div class="flex gap-2">
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition cursor-pointer">
-            Connect &amp; Sync Live
-          </button>
-          <button id="sb-disconnect-btn" type="button" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
-            Use Local
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
 
@@ -234,15 +224,10 @@
     (function () {
       'use strict';
 
-      // ============================================================
-      // OPTIONAL: Hardcode your Supabase credentials here before
-      // deploying to Vercel so every visitor connects automatically!
-      // ============================================================
       const DEFAULT_SUPABASE_URL = 'https://llqkccxztphntpktdqzo.supabase.co';
       const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_iQBSuFjM6VVrMYlIn40Gog_JhAaczNv';
 
       const STORAGE_KEY = 'skillgift_demo_v2';
-      const SB_CONFIG_KEY = 'skillgift_supabase_cfg';
       const CATEGORIES = ['Tutoring', 'Design', 'Writing', 'Translation', 'Tech Help', 'Other'];
 
       const SYNONYMS = {
@@ -275,6 +260,7 @@
       function createSeedState() {
         return {
           currentUser: 'Maya Chen',
+          currentAge: 16,
           darkMode: false,
           activeRequestId: null,
           activeMatchId: null,
@@ -287,31 +273,16 @@
             { id: 'g3', giverName: 'Sofia Rodriguez', age: 18, category: 'Tutoring', description: 'Patient algebra, geometry, and middle-school math homework tutoring.', minutes: 60, status: 'available' },
             { id: 'g4', giverName: 'Noah Kim', age: 17, category: 'Tech Help', description: 'Website fixes, Google Forms setup, and tablet or Wi-Fi troubleshooting guides.', minutes: 30, status: 'available' },
             { id: 'g5', giverName: 'Aisha Mohammed', age: 16, category: 'Writing', description: 'Proofreading nonprofit newsletters, volunteer guides, and short grant blurbs.', minutes: 30, status: 'available' },
-            { id: 'g6', giverName: 'Lucas Tremblay', age: 19, category: 'Translation', description: 'English to French translation for community flyers, welcome sheets, and food bank signs.', minutes: 30, status: 'available' },
-            { id: 'g7', giverName: 'Emma Okafor', age: 15, category: 'Design', description: 'Simple logo refresh, Canva templates, and printable shelter adoption cards.', minutes: 60, status: 'available' },
-            { id: 'g8', giverName: 'Ethan Brooks', age: 17, category: 'Tech Help', description: 'Spreadsheet cleanup, volunteer shift tables, and basic HTML page updates.', minutes: 60, status: 'available' },
-            { id: 'g9', giverName: 'Chloe Nguyen', age: 16, category: 'Tutoring', description: 'Reading comprehension and essay-planning support for elementary and middle schoolers.', minutes: 30, status: 'available' },
-            { id: 'g10', giverName: 'Mateo Silva', age: 18, category: 'Writing', description: 'Writing warm donor thank-you letters and community event announcements.', minutes: 15, status: 'available' },
-            { id: 'g11', giverName: 'Zara Khan', age: 15, category: 'Other', description: 'Organizing digital photo folders and creating simple volunteer checklists.', minutes: 15, status: 'available' },
-            { id: 'g12', giverName: 'Daniel Park', age: 17, category: 'Other', description: 'Transcribing short community meeting notes into clear action bullets.', minutes: 30, status: 'available' },
-            { id: 'g13', giverName: 'Maya Chen', age: 17, category: 'Design', description: 'Designed weekend adoption fair poster for Paws & Care.', minutes: 30, status: 'completed' },
-            { id: 'g14', giverName: 'Liam Patel', age: 16, category: 'Translation', description: 'Translated pantry intake form into Spanish.', minutes: 30, status: 'completed' }
+            { id: 'g6', giverName: 'Lucas Tremblay', age: 19, category: 'Translation', description: 'English to French translation for community flyers, welcome sheets, and food bank signs.', minutes: 30, status: 'available' }
           ],
           requests: [
             { id: 'r1', requesterName: 'Riverdale Animal Shelter', isNonprofit: true, category: 'Design', description: 'Need a bright adoption flyer and poster for our weekend cat & dog shelter event.', minutes: 30, status: 'open' },
-            { id: 'r2', requesterName: 'Harbor Community Food Bank', isNonprofit: true, category: 'Translation', description: 'Need Spanish and French translation for 3 short food pantry welcome signs.', minutes: 30, status: 'open' },
-            { id: 'r3', requesterName: 'BrightFuture Youth Literacy', isNonprofit: true, category: 'Writing', description: 'Need proofreading for our monthly nonprofit volunteer newsletter before Friday.', minutes: 30, status: 'open' },
-            { id: 'r4', requesterName: 'Oakwood Senior Center', isNonprofit: true, category: 'Tech Help', description: 'Need a simple step-by-step tablet and Wi-Fi setup sheet for seniors.', minutes: 30, status: 'open' },
-            { id: 'r5', requesterName: 'Jordan (Grade 8 Student)', isNonprofit: false, category: 'Tutoring', description: 'Need 30 minutes of algebra homework help with linear equations.', minutes: 30, status: 'open' }
+            { id: 'r2', requesterName: 'Harbor Community Food Bank', isNonprofit: true, category: 'Translation', description: 'Need Spanish and French translation for 3 short food pantry welcome signs.', minutes: 30, status: 'open' }
           ],
           matches: [],
           thanks: [
             { id: 't1', matchId: 'seed1', giverName: 'Maya Chen', requesterName: 'Paws & Care Rescue', isNonprofit: true, skill: 'Design', note: 'Thank you Maya! The adoption flyer you designed helped 6 rescue pups find foster homes this weekend.', createdAt: 'Nov 26, 2026', minutes: 30 },
-            { id: 't2', matchId: 'seed2', giverName: 'Liam Patel', requesterName: 'Eastside Food Pantry', isNonprofit: true, skill: 'Translation', note: 'Liam, your Spanish pantry signs made our new families feel immediately welcomed. Huge help for our small team!', createdAt: 'Nov 25, 2026', minutes: 30 },
-            { id: 't3', matchId: 'seed3', giverName: 'Aisha Mohammed', requesterName: 'GreenCity Youth Garden', isNonprofit: true, skill: 'Writing', note: 'Aisha polished our fall volunteer newsletter in under 30 minutes—clean, warm, and ready to send!', createdAt: 'Nov 24, 2026', minutes: 30 },
-            { id: 't4', matchId: 'seed4', giverName: 'Noah Kim', requesterName: 'Maple Senior Hub', isNonprofit: true, skill: 'Tech Help', note: 'Noah created a clear large-print Wi-Fi guide that our volunteers still keep at the front desk.', createdAt: 'Nov 23, 2026', minutes: 30 },
-            { id: 't5', matchId: 'seed5', giverName: 'Sofia Rodriguez', requesterName: 'Sam (Grade 7)', isNonprofit: false, skill: 'Tutoring', note: 'Sofia explained fractions so clearly that I finally finished my worksheet without getting stuck.', createdAt: 'Nov 22, 2026', minutes: 60 },
-            { id: 't6', matchId: 'seed6', giverName: 'Mateo Silva', requesterName: 'Hope Coat Drive', isNonprofit: true, skill: 'Writing', note: 'Mateo wrote a heartfelt thank-you template we used for 40+ winter coat donors. Thank you!', createdAt: 'Nov 21, 2026', minutes: 15 }
+            { id: 't2', matchId: 'seed2', giverName: 'Liam Patel', requesterName: 'Eastside Food Pantry', isNonprofit: true, skill: 'Translation', note: 'Liam, your Spanish pantry signs made our new families feel immediately welcomed!', createdAt: 'Nov 25, 2026', minutes: 30 }
           ]
         };
       }
@@ -336,26 +307,11 @@
         } catch (e) {}
       }
 
-      function getSupabaseConfig() {
-        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
-          return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_ANON_KEY };
-        }
-        try {
-          const raw = localStorage.getItem(SB_CONFIG_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.url && parsed.key) return parsed;
-          }
-        } catch (e) {}
-        return null;
-      }
-
       let state = loadState();
       let currentView = 'home';
       let sbClient = null;
       let sbRealtimeChannel = null;
       let isLiveDb = false;
-      let sbAuthUser = null;
 
       if (state.darkMode) {
         document.documentElement.classList.add('dark');
@@ -364,17 +320,17 @@
       function updateDbBadge() {
         const dot = document.getElementById('db-dot');
         const label = document.getElementById('db-status-label');
-        const btn = document.getElementById('db-status-btn');
+        const pill = document.getElementById('db-status-pill');
         const notConn = document.getElementById('auth-not-connected-msg');
         if (isLiveDb) {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-          label.textContent = 'Supabase Live';
-          btn.className = 'text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-semibold transition cursor-pointer flex items-center gap-1.5';
+          label.textContent = 'Live Sync';
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-semibold';
           notConn.classList.add('hidden');
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-          label.textContent = 'Connect DB';
-          btn.className = 'text-xs px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-semibold transition cursor-pointer flex items-center gap-1.5';
+          label.textContent = 'Preview Mode';
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-semibold';
           notConn.classList.remove('hidden');
         }
       }
@@ -383,7 +339,6 @@
         const signedInBox = document.getElementById('auth-signed-in-box');
         const emailLabel = document.getElementById('auth-user-email');
         if (session && session.user) {
-          sbAuthUser = session.user;
           const display = (session.user.user_metadata && session.user.user_metadata.display_name)
             || (session.user.email ? session.user.email.split('@')[0] : 'Member');
           state.currentUser = display;
@@ -391,7 +346,6 @@
           emailLabel.textContent = session.user.email || display;
           signedInBox.classList.remove('hidden');
         } else {
-          sbAuthUser = null;
           signedInBox.classList.add('hidden');
         }
         updateNavHighlight();
@@ -452,20 +406,18 @@
           saveState();
           render();
         } catch (err) {
-          showToast('Supabase sync error: ' + (err.message || 'check table schema'), 'error');
+          showToast('Supabase sync error: ' + (err.message || 'check tables'), 'error');
         }
       }
 
       async function initSupabase() {
-        const cfg = getSupabaseConfig();
-        if (!cfg || !window.supabase || !window.supabase.createClient) {
+        if (!DEFAULT_SUPABASE_URL || !DEFAULT_SUPABASE_ANON_KEY || !window.supabase || !window.supabase.createClient) {
           isLiveDb = false;
           updateDbBadge();
-          updateAuthUi(null);
           return;
         }
         try {
-          sbClient = window.supabase.createClient(cfg.url, cfg.key);
+          sbClient = window.supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
           const { data: sessionData } = await sbClient.auth.getSession();
           updateAuthUi(sessionData ? sessionData.session : null);
 
@@ -698,7 +650,7 @@
                 Turn 30 minutes of your skill into real help for a nonprofit.
               </h1>
               <p class="text-orange-50 text-base sm:text-lg mb-6">
-                Students 13+ share quick gifts of design, translation, tutoring, writing, and tech help—matched in real time with zero personal contact info exposed.
+                Students 13+ donate quick gifts of design, translation, tutoring, writing, and tech help—matched in real time with zero personal contact info exposed.
               </p>
               <div class="flex flex-col sm:flex-row gap-3">
                 <button id="hero-offer-btn" class="px-6 py-3.5 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-bold text-base shadow-sm transition cursor-pointer">
@@ -711,15 +663,20 @@
             </div>
           </section>
 
-          <!-- Judge / Quick Demo Banner -->
+          <!-- Judge Quick Demo Bar -->
           <section class="rounded-2xl bg-orange-50 dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p class="text-xs font-bold uppercase tracking-wide text-orange-600 dark:text-orange-400">${isLiveDb ? 'Live Supabase Realtime Active' : 'Interactive Demo Ready'}</p>
-              <p class="text-sm text-slate-700 dark:text-slate-300">See the full <strong>Request &rarr; Smart Match &rarr; Thank &rarr; Wall</strong> loop in 15 seconds.</p>
+              <p class="text-xs font-bold uppercase tracking-wide text-orange-600 dark:text-orange-400">Judge Quick Demo</p>
+              <p class="text-sm text-slate-700 dark:text-slate-300">Test the full <strong>Request &rarr; Smart Match &rarr; Thank &rarr; Wall</strong> flow or switch demo roles in 1 click.</p>
             </div>
-            <button id="guided-demo-btn" class="shrink-0 px-4 py-2 rounded-xl bg-slate-900 dark:bg-orange-500 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
-              Launch Guided Demo &rarr;
-            </button>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button id="quick-role-btn" class="px-3.5 py-2 rounded-xl border border-orange-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-orange-100 text-xs font-bold transition cursor-pointer">
+                Switch Role
+              </button>
+              <button id="guided-demo-btn" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-orange-500 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
+                Launch Guided Demo &rarr;
+              </button>
+            </div>
           </section>
 
           <!-- Live Impact Counters -->
@@ -763,8 +720,11 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               ${openRequests.length === 0 ? `
-                <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center text-sm text-slate-500">
-                  All current requests have been matched! Submit a new request to test matching.
+                <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center space-y-3">
+                  <p class="text-sm text-slate-600 dark:text-slate-300">No open requests right now—create one or add a quick sample nonprofit request to test matching.</p>
+                  <button id="seed-req-btn" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer">
+                    + Add Sample Nonprofit Request
+                  </button>
                 </div>
               ` : openRequests.map(req => `
                 <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs">
@@ -801,14 +761,21 @@
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              ${filteredGifts.map(g => `
+              ${filteredGifts.length === 0 ? `
+                <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center space-y-3">
+                  <p class="text-sm text-slate-500">No available skill gifts in this category yet.</p>
+                  <button id="seed-gift-btn" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer">
+                    + Offer a Skill Gift
+                  </button>
+                </div>
+              ` : filteredGifts.map(g => `
                 <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-xs">
                   <div>
                     <div class="flex items-center justify-between gap-2 mb-2">
                       <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(g.category)}</span>
                       <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${g.minutes} mins</span>
                     </div>
-                    <p class="font-bold text-sm mb-1">${escapeHtml(g.giverName)} <span class="font-normal text-xs text-slate-400">(${g.age})</span></p>
+                    <p class="font-bold text-sm mb-1">${escapeHtml(g.giverName)} <span class="font-normal text-xs text-slate-400">(Age ${g.age})</span></p>
                     <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(g.description)}</p>
                   </div>
                   <button data-giver="${escapeHtml(g.giverName)}" class="view-giver-btn text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline text-left cursor-pointer">
@@ -823,8 +790,33 @@
         document.getElementById('hero-offer-btn').addEventListener('click', () => navigate('offer'));
         document.getElementById('hero-request-btn').addEventListener('click', () => navigate('request'));
         document.getElementById('home-new-req-btn').addEventListener('click', () => navigate('request'));
+        document.getElementById('quick-role-btn').addEventListener('click', () => document.getElementById('demo-user-btn').click());
         const spotlightBtn = document.getElementById('spotlight-wall-btn');
         if (spotlightBtn) spotlightBtn.addEventListener('click', () => navigate('wall'));
+
+        const seedReqBtn = document.getElementById('seed-req-btn');
+        if (seedReqBtn) {
+          seedReqBtn.addEventListener('click', async () => {
+            if (isLiveDb && sbClient) {
+              const { data } = await sbClient.from('requests').insert([{
+                requester_name: 'Riverdale Animal Shelter',
+                is_nonprofit: true,
+                category: 'Design',
+                description: 'Need a bright adoption flyer for our weekend cat & dog shelter event.',
+                minutes: 30,
+                status: 'open'
+              }]).select();
+              if (data && data[0]) {
+                state.requests.unshift(mapRequestFromDb(data[0]));
+                state.activeRequestId = data[0].id;
+              }
+            }
+            navigate('match');
+          });
+        }
+
+        const seedGiftBtn = document.getElementById('seed-gift-btn');
+        if (seedGiftBtn) seedGiftBtn.addEventListener('click', () => navigate('offer'));
 
         document.getElementById('guided-demo-btn').addEventListener('click', () => {
           const openReq = state.requests.find(r => r.status === 'open');
@@ -894,7 +886,7 @@
                 </div>
                 <div>
                   <label class="block text-sm font-semibold mb-1" for="offer-age">Age (13+)</label>
-                  <input id="offer-age" type="number" required min="5" max="99" placeholder="e.g. 16" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+                  <input id="offer-age" type="number" required min="5" max="99" value="${state.currentAge || 16}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -942,7 +934,7 @@
           const description = document.getElementById('offer-desc').value.trim();
 
           if (isNaN(age) || age < 13) {
-            errBox.textContent = 'Sorry! SkillGift is only for students aged 13 or older for online safety.';
+            errBox.textContent = 'Access Denied: SkillGift is only for students aged 13 or older for online safety.';
             errBox.classList.remove('hidden');
             return;
           }
@@ -973,6 +965,7 @@
           }
 
           state.currentUser = name;
+          state.currentAge = age;
           saveState();
           showToast('Your skill gift is live!');
           navigate('home');
@@ -1108,8 +1101,9 @@
 
             <div class="space-y-4">
               ${topMatches.length === 0 ? `
-                <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center text-sm text-slate-500">
-                  No available gifts left! Offer a new gift to match this request.
+                <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center space-y-3">
+                  <p class="text-sm text-slate-500">No available gifts right now! Offer a gift first so our matching engine can rank it.</p>
+                  <button id="match-offer-btn" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold cursor-pointer">+ Offer a Skill Gift</button>
                 </div>
               ` : topMatches.map((m, idx) => `
                 <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${idx === 0 ? 'border-orange-500 shadow-md' : 'border-orange-200/80 dark:border-slate-800'} p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1142,6 +1136,8 @@
         `;
 
         document.getElementById('back-home-btn').addEventListener('click', () => navigate('home'));
+        const moBtn = document.getElementById('match-offer-btn');
+        if (moBtn) moBtn.addEventListener('click', () => navigate('offer'));
 
         root.querySelectorAll('.accept-match-btn').forEach(btn => {
           btn.addEventListener('click', async () => {
@@ -1212,7 +1208,12 @@
 
         root.innerHTML = `
           <div class="max-w-xl mx-auto">
-            <h1 class="text-2xl sm:text-3xl font-extrabold mb-2">Complete &amp; Say Thank You</h1>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h1 class="text-2xl sm:text-3xl font-extrabold">Complete &amp; Say Thank You</h1>
+              <button id="undo-match-btn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                &larr; Undo Match
+              </button>
+            </div>
             <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Mark this skill gift completed and share a note on the public Wall of Thanks.</p>
 
             <div class="rounded-2xl bg-orange-50 dark:bg-slate-800/80 border border-orange-200 dark:border-slate-700 p-4 mb-6">
@@ -1244,6 +1245,20 @@
             </form>
           </div>
         `;
+
+        document.getElementById('undo-match-btn').addEventListener('click', async () => {
+          gift.status = 'available';
+          req.status = 'open';
+          if (isLiveDb && sbClient) {
+            await sbClient.from('gifts').update({ status: 'available' }).eq('id', gift.id);
+            await sbClient.from('requests').update({ status: 'open' }).eq('id', req.id);
+          }
+          state.activeMatchId = null;
+          state.activeRequestId = req.id;
+          saveState();
+          showToast('Match undone—pick another volunteer.');
+          navigate('match');
+        });
 
         root.querySelectorAll('.preset-btn').forEach(btn => {
           btn.addEventListener('click', () => {
@@ -1515,7 +1530,6 @@
         else navigate('home');
       });
 
-      // User & Supabase Auth Modal
       const userModal = document.getElementById('user-modal');
       const userInput = document.getElementById('user-switch-input');
       const tabGuestBtn = document.getElementById('tab-guest-btn');
@@ -1542,18 +1556,29 @@
 
       document.getElementById('demo-user-btn').addEventListener('click', () => {
         userInput.value = state.currentUser;
-        const quickNames = ['Maya Chen', 'Liam Patel', 'Sofia Rodriguez', 'Noah Kim', 'Aisha Mohammed'];
-        document.getElementById('quick-users').innerHTML = quickNames.map(n => `
-          <button type="button" data-qname="${n}" class="quick-name-btn text-xs px-2.5 py-1 rounded-full bg-orange-100 dark:bg-slate-800 hover:bg-orange-200 dark:hover:bg-slate-700 font-medium cursor-pointer">${n}</button>
-        `).join('');
-        document.querySelectorAll('.quick-name-btn').forEach(b => {
-          b.addEventListener('click', () => { userInput.value = b.getAttribute('data-qname'); });
-        });
         userModal.classList.remove('hidden');
       });
 
       document.getElementById('close-user-modal').addEventListener('click', () => {
         userModal.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.role-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rname = btn.getAttribute('data-rname');
+          const rage = parseInt(btn.getAttribute('data-rage'), 10);
+          state.currentUser = rname;
+          state.currentAge = rage;
+          saveState();
+          updateNavHighlight();
+          userModal.classList.add('hidden');
+          showToast(`Demo role: ${rname} (Age ${rage})`);
+          if (rage < 13) {
+            navigate('offer');
+          } else {
+            render();
+          }
+        });
       });
 
       guestForm.addEventListener('submit', (e) => {
@@ -1564,7 +1589,7 @@
           saveState();
           updateNavHighlight();
           if (currentView === 'profile' || currentView === 'offer') render();
-          showToast(`Signed in as ${val}`);
+          showToast(`Demo profile: ${val}`);
         }
         userModal.classList.add('hidden');
       });
@@ -1581,7 +1606,7 @@
 
       document.getElementById('auth-email-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!sbClient) { showAuthErr('Connect Supabase DB first.'); return; }
+        if (!sbClient) { showAuthErr('Live DB not connected.'); return; }
         showAuthErr('');
         const email = document.getElementById('auth-email-input').value.trim();
         const password = document.getElementById('auth-password-input').value;
@@ -1597,7 +1622,7 @@
       });
 
       document.getElementById('auth-signup-btn').addEventListener('click', async () => {
-        if (!sbClient) { showAuthErr('Connect Supabase DB first.'); return; }
+        if (!sbClient) { showAuthErr('Live DB not connected.'); return; }
         showAuthErr('');
         const displayName = document.getElementById('auth-name-input').value.trim();
         const email = document.getElementById('auth-email-input').value.trim();
@@ -1625,7 +1650,7 @@
       });
 
       document.getElementById('auth-magic-btn').addEventListener('click', async () => {
-        if (!sbClient) { showAuthErr('Connect Supabase DB first.'); return; }
+        if (!sbClient) { showAuthErr('Live DB not connected.'); return; }
         showAuthErr('');
         const email = document.getElementById('auth-email-input').value.trim();
         if (!email) { showAuthErr('Enter your email first.'); return; }
@@ -1642,43 +1667,6 @@
         if (sbClient) await sbClient.auth.signOut();
         updateAuthUi(null);
         showToast('Signed out.');
-        render();
-      });
-
-      // Supabase Config Modal
-      const dbModal = document.getElementById('db-modal');
-      document.getElementById('db-status-btn').addEventListener('click', () => {
-        const cfg = getSupabaseConfig();
-        document.getElementById('sb-url-input').value = cfg ? cfg.url : '';
-        document.getElementById('sb-key-input').value = cfg ? cfg.key : '';
-        dbModal.classList.remove('hidden');
-      });
-
-      document.getElementById('close-db-modal').addEventListener('click', () => {
-        dbModal.classList.add('hidden');
-      });
-
-      document.getElementById('db-config-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const url = document.getElementById('sb-url-input').value.trim();
-        const key = document.getElementById('sb-key-input').value.trim();
-        try {
-          localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
-        } catch (err) {}
-        dbModal.classList.add('hidden');
-        showToast('Connecting to Supabase...');
-        await initSupabase();
-      });
-
-      document.getElementById('sb-disconnect-btn').addEventListener('click', () => {
-        try { localStorage.removeItem(SB_CONFIG_KEY); } catch (err) {}
-        if (sbClient && sbRealtimeChannel) sbClient.removeChannel(sbRealtimeChannel);
-        sbClient = null;
-        isLiveDb = false;
-        state = loadState();
-        updateDbBadge();
-        dbModal.classList.add('hidden');
-        showToast('Switched to Local Preview Mode.');
         render();
       });
 
