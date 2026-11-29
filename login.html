@@ -62,7 +62,10 @@
                     <span class="text-violet-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">I need volunteers</span></span></label>
               </div>
               <div><label class="label" for="name" id="name-label">Your name</label><input id="name" name="name" maxlength="60" class="input" placeholder="Alex Rivera" autocomplete="name"></div>
-              <div><label class="label" for="city">City</label><input id="city" name="city" maxlength="60" class="input" placeholder="e.g. Calgary"></div>
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="label" for="province">Province</label><select id="province" name="province" class="input"><option value="">Choose…</option><option value="AB">Alberta</option><option value="BC">British Columbia</option><option value="MB">Manitoba</option><option value="NB">New Brunswick</option><option value="NL">Newfoundland and Labrador</option><option value="NS">Nova Scotia</option><option value="NT">Northwest Territories</option><option value="NU">Nunavut</option><option value="ON">Ontario</option><option value="PE">Prince Edward Island</option><option value="QC">Quebec</option><option value="SK">Saskatchewan</option><option value="YT">Yukon</option></select></div>
+                <div><label class="label" for="city">City</label><input id="city" name="city" maxlength="60" class="input" placeholder="e.g. Calgary"></div>
+              </div>
             </div>
             <div><label class="label" for="email">Email</label><input id="email" name="email" type="email" required class="input" placeholder="you@example.com" autocomplete="email"></div>
             <div><label class="label" for="password">Password</label><input id="password" name="password" type="password" required minlength="6" class="input" placeholder="At least 6 characters" autocomplete="current-password"></div>
@@ -138,7 +141,7 @@
 
       // One email = one sign-in, which can hold a volunteer profile AND an organization profile.
       function queueAdd() {
-        try { sessionStorage.setItem('sg_add', JSON.stringify({ role: form.role.value, name: form.name.value.trim(), location: form.city.value.trim() })); } catch (e) {}
+        try { sessionStorage.setItem('sg_add', JSON.stringify({ role: form.role.value, name: form.name.value.trim(), location: form.city.value.trim(), province: form.province.value })); } catch (e) {}
       }
 
       form.addEventListener('submit', async (e) => {
@@ -166,7 +169,7 @@
             email, password,
             options: {
               emailRedirectTo: location.origin + location.pathname.replace(/login(\.html)?$/, 'app'),
-              data: { display_name: name, role, location: form.city.value.trim() }
+              data: { display_name: name, role, location: form.city.value.trim(), province: form.province.value }
             }
           });
           const exists = (error && /already|registered|exists/i.test(error.message || '')) || (!error && res && res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0);

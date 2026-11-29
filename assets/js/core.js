@@ -17,6 +17,11 @@
   const ALL_SKILLS = Object.values(SKILL_GROUPS).flat();
   const POPULAR = ['Graphic design', 'Spanish translation', 'Math tutoring', 'Web development', 'Writing', 'Event setup', 'Food sorting', 'Dog walking', 'Photography', 'Driving', 'Social media', 'Cooking'];
 
+  // Canada only: provinces and territories.
+  const PROVINCES = [['AB', 'Alberta'], ['BC', 'British Columbia'], ['MB', 'Manitoba'], ['NB', 'New Brunswick'], ['NL', 'Newfoundland and Labrador'], ['NS', 'Nova Scotia'], ['NT', 'Northwest Territories'], ['NU', 'Nunavut'], ['ON', 'Ontario'], ['PE', 'Prince Edward Island'], ['QC', 'Quebec'], ['SK', 'Saskatchewan'], ['YT', 'Yukon']];
+  const provinceName = code => (PROVINCES.find(p => p[0] === code) || [])[1] || '';
+  const place = x => [x && x.location, x && x.province].filter(Boolean).join(', ');
+
   // Points: shown on the leaderboard page exactly like this.
   const POINTS = { perJob: 20, perStar: 4, perHour: 5 };
   const LEVELS = [
@@ -81,13 +86,15 @@
     };
   }
 
-  /** Volunteers ranked by points (0-point accounts are not ranked). Filter by skill and/or location. */
+  /** Volunteers ranked by points (0-point accounts are not ranked). Filter by skill, province, city and/or a search text. */
   function leaderboard(data, filter) {
     const f = filter || {};
     return data.profiles
       .filter(p => p.role === 'volunteer')
       .filter(p => !f.skill || p.skills.some(s => sameText(s, f.skill)))
       .filter(p => !f.location || sameText(p.location, f.location))
+      .filter(p => !f.province || p.province === f.province)
+      .filter(p => !f.q || [p.name, p.location, ...(p.skills || [])].some(t => norm(t).includes(norm(f.q))))
       .map(p => ({ profile: p, ...statsFor(data, p.id) }))
       .filter(row => row.points > 0) // you get ranked after your first finished job
       .sort((a, b) => b.points - a.points || b.jobs.length - a.jobs.length || a.profile.name.localeCompare(b.profile.name))
@@ -111,7 +118,7 @@
     list.forEach(x => { const k = norm(x); if (k && !seen.has(k)) seen.set(k, String(x).trim()); });
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
   }
-  function locations(data) { return uniqueSorted([...data.profiles.map(p => p.location), ...data.opportunities.map(o => o.location)]); }
+  function locations(data, province) { const inProv = x => !province || x.province === province; return uniqueSorted([...data.profiles.filter(inProv).map(p => p.location), ...data.opportunities.filter(inProv).map(o => o.location)]); }
   function skillsInUse(data) { return uniqueSorted([...data.profiles.flatMap(p => p.skills), ...data.opportunities.flatMap(o => o.skills)]); }
 
   function fmtDate(iso) {
@@ -123,5 +130,5 @@
     return '★★★★★'.slice(0, v) + '☆☆☆☆☆'.slice(0, 5 - v);
   }
 
-  window.SGC = { SKILL_GROUPS, ALL_SKILLS, POPULAR, POINTS, LEVELS, levelFor, oppState, statsFor, leaderboard, rankOf, fit, locations, skillsInUse, fmtDate, stars, sameText };
+  window.SGC = { PROVINCES, provinceName, place, SKILL_GROUPS, ALL_SKILLS, POPULAR, POINTS, LEVELS, levelFor, oppState, statsFor, leaderboard, rankOf, fit, locations, skillsInUse, fmtDate, stars, sameText };
 })();

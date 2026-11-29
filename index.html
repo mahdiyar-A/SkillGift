@@ -24,6 +24,7 @@
         <span id="brand"></span>
         <nav class="hidden md:flex items-center gap-1 text-sm">
           <a href="#how" class="nav-pill">How it works</a>
+          <a href="#leaders" class="nav-pill">Leaderboard</a>
         </nav>
         <div class="flex items-center gap-2">
           <span id="theme-slot"></span>
@@ -81,13 +82,26 @@
     </div>
   </section>
 
-  <!-- Top volunteers this month (real data only; hidden until someone has points) -->
-  <section id="top" class="hidden max-w-6xl mx-auto px-4 mb-24">
+  <!-- Leaderboard: real data, updates live when a job is marked done -->
+  <section id="leaders" class="max-w-6xl mx-auto px-4 mb-24">
     <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-      <div><p class="text-xs font-bold uppercase tracking-wider gradient-text mb-1">Leaderboard</p><h2 class="text-3xl font-extrabold">Top volunteers this month</h2></div>
-      <a href="app#leaders" class="text-sm font-semibold text-orange-600 hover:underline">Full leaderboard</a>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-1">Leaderboard</p>
+        <h2 class="text-3xl sm:text-4xl font-extrabold">Top volunteers in Canada</h2>
+      </div>
+      <p class="text-sm text-slate-500 dark:text-slate-400" id="lb-rules"></p>
     </div>
-    <div id="top-list" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+    <div class="card overflow-hidden">
+      <div class="p-3 sm:p-4 border-b border-slate-100 dark:border-white/10 grid sm:grid-cols-[1fr_13rem_11rem] gap-2">
+        <input id="lb-q" type="search" class="input" placeholder="Search by name or skill" aria-label="Search volunteers">
+        <select id="lb-prov" class="input" aria-label="Province"><option value="">All of Canada</option></select>
+        <select id="lb-city" class="input" aria-label="City"><option value="">All cities</option></select>
+      </div>
+      <div class="hidden sm:grid grid-cols-[3rem_1fr_10rem_5rem_5rem] gap-3 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-white/10">
+        <span>Rank</span><span>Volunteer</span><span>Location</span><span class="text-right">Jobs</span><span class="text-right">Points</span>
+      </div>
+      <div id="lb-list"><p class="p-6 text-sm text-slate-500">Loading…</p></div>
+    </div>
   </section>
 
   <!-- How it works -->
@@ -152,54 +166,85 @@
       document.getElementById('pv-meta').innerHTML = meta('calendar', 'Sat · 10:00 AM') + meta('pin', 'Calgary') + meta('clock', '2 h') + meta('users', '1 spot');
       document.getElementById('pv-badge').innerHTML = SG.icon('star', 'w-4 h-4');
 
-      // Real numbers from the database. Nothing is shown until there is something real to show.
+      // Leaderboard and counts: real database data only, refreshed live.
+      const P = SGC.POINTS;
+      document.getElementById('lb-rules').textContent = `+${P.perJob} per finished job · +${P.perHour} per hour · +${P.perStar} per star`;
+      const lb = { q: '', province: '', city: '' };
+      const provSel = document.getElementById('lb-prov'), citySel = document.getElementById('lb-city'), list = document.getElementById('lb-list');
+      provSel.insertAdjacentHTML('beforeend', SGC.PROVINCES.map(([c, n]) => `<option value="${c}">${n}</option>`).join(''));
+      let data = { profiles: [], opportunities: [], applications: [], reviews: [], comments: [] };
+      const emptyRow = t => `<p class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">${t}</p>`;
+
+      function fillCities() {
+        const cities = SGC.locations({ profiles: data.profiles.filter(p => p.role === 'volunteer'), opportunities: [] }, lb.province);
+        if (!cities.some(c => SGC.sameText(c, lb.city))) lb.city = '';
+        citySel.innerHTML = '<option value="">All cities</option>' + cities.map(c => `<option ${SGC.sameText(c, lb.city) ? 'selected' : ''}>${SG.esc(c)}</option>`).join('');
+      }
+      function drawBoard() {
+        const all = SGC.leaderboard(data);
+        if (!all.length) { list.innerHTML = emptyRow('No finished jobs yet. Be the first on the board.'); return; }
+        const rows = SGC.leaderboard(data, { q: lb.q.trim(), province: lb.province, location: lb.city }).slice(0, 10);
+        if (!rows.length) { list.innerHTML = emptyRow('No one matches these filters yet.'); return; }
+        list.innerHTML = rows.map(r => `
+          <div class="grid grid-cols-[2.5rem_1fr_auto] sm:grid-cols-[3rem_1fr_10rem_5rem_5rem] gap-3 items-center px-4 sm:px-5 py-3 border-b last:border-0 border-slate-100 dark:border-white/10">
+            <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-display font-extrabold ${r.rank === 1 ? 'bg-amber-400 text-white' : r.rank <= 3 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'text-slate-400'}">${r.rank}</span>
+            <div class="flex items-center gap-3 min-w-0">${SG.avatar(r.profile.name, 'w-9 h-9 text-xs', r.profile.avatarUrl)}
+              <div class="min-w-0"><p class="font-bold text-sm truncate">${SG.esc(r.profile.name)} <span class="font-normal text-xs text-slate-400">${r.level.name}</span></p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${SG.esc(r.profile.skills.slice(0, 3).join(', '))}<span class="sm:hidden">${SGC.place(r.profile) ? ' · ' + SG.esc(SGC.place(r.profile)) : ''}</span></p></div></div>
+            <span class="hidden sm:block text-sm text-slate-600 dark:text-slate-300 truncate">${SG.esc(SGC.place(r.profile) || '—')}</span>
+            <span class="hidden sm:block text-right text-sm">${r.jobs.length}</span>
+            <span class="text-right font-display font-extrabold gradient-text">${r.points}</span>
+          </div>`).join('');
+      }
+      document.getElementById('lb-q').addEventListener('input', e => { lb.q = e.target.value; drawBoard(); });
+      provSel.addEventListener('change', e => { lb.province = e.target.value; lb.city = ''; fillCities(); drawBoard(); });
+      citySel.addEventListener('change', e => { lb.city = e.target.value; drawBoard(); });
+
       const client = SG.sb();
-      if (client) {
+      async function load() {
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000));
+        const [p, o, a, r] = await Promise.race([Promise.all([
+          client.from('profiles').select('*'),
+          client.from('opportunities').select('id,org_id,status,starts_at,hours'),
+          client.from('applications').select('opportunity_id,volunteer_id,status'),
+          client.from('reviews').select('opportunity_id,from_id,to_id,rating')
+        ]), timeout]);
+        if ([p, o, a, r].some(x => x.error)) throw new Error('load failed');
+        data = {
+          profiles: p.data.map(x => ({ id: x.id, role: x.role, name: x.display_name, location: x.location || '', province: x.province || '', skills: x.skills || [], avatarUrl: x.avatar_url || '' })),
+          opportunities: o.data.map(x => ({ id: x.id, orgId: x.org_id, status: x.status, startsAt: x.starts_at, hours: Number(x.hours) })),
+          applications: a.data.map(x => ({ opportunityId: x.opportunity_id, volunteerId: x.volunteer_id, status: x.status })),
+          reviews: r.data.map(x => ({ opportunityId: x.opportunity_id, fromId: x.from_id, toId: x.to_id, rating: x.rating })),
+          comments: []
+        };
+        fillCities(); drawBoard();
+        const vols = data.profiles.filter(x => x.role === 'volunteer').length, orgs = data.profiles.filter(x => x.role === 'organization').length;
+        const openJobs = data.opportunities.filter(x => x.status === 'open' && new Date(x.startsAt) > new Date()).length;
+        const doneJobs = data.opportunities.filter(x => x.status === 'done').length;
+        const counts = document.getElementById('counts');
+        if (vols + orgs >= 5) {
+          counts.innerHTML = [[vols, 'volunteers'], [orgs, 'organizations'], [openJobs, 'open jobs'], [doneJobs, 'jobs done']]
+            .map(([n, l]) => `<div class="card p-3"><p class="text-xl font-display font-extrabold gradient-text">${n}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">${l}</p></div>`).join('');
+          counts.classList.remove('hidden');
+        }
+      }
+      if (!client) list.innerHTML = emptyRow('No finished jobs yet. Be the first on the board.');
+      else {
         try {
           const { data: sess } = await client.auth.getSession();
           if (sess && sess.session) {
             const cta = document.getElementById('nav-cta'); cta.textContent = 'My account'; cta.href = 'app';
             document.getElementById('nav-signin').classList.add('hidden');
           }
-          const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000));
-          const [p, o, a, r] = await Promise.race([Promise.all([
-            client.from('profiles').select('id,role,display_name,location,skills,avatar_url'),
-            client.from('opportunities').select('id,org_id,status,starts_at,hours'),
-            client.from('applications').select('opportunity_id,volunteer_id,status'),
-            client.from('reviews').select('opportunity_id,from_id,to_id,rating')
-          ]), timeout]);
-          if (![p, o, a, r].some(x => x.error)) {
-            const data = {
-              profiles: p.data.map(x => ({ id: x.id, role: x.role, name: x.display_name, location: x.location || '', skills: x.skills || [], avatarUrl: x.avatar_url || '' })),
-              opportunities: o.data.map(x => ({ id: x.id, orgId: x.org_id, status: x.status, startsAt: x.starts_at, hours: Number(x.hours) })),
-              applications: a.data.map(x => ({ opportunityId: x.opportunity_id, volunteerId: x.volunteer_id, status: x.status })),
-              reviews: r.data.map(x => ({ opportunityId: x.opportunity_id, fromId: x.from_id, toId: x.to_id, rating: x.rating })),
-              comments: []
-            };
-            const vols = data.profiles.filter(x => x.role === 'volunteer').length, orgs = data.profiles.filter(x => x.role === 'organization').length;
-            const openJobs = data.opportunities.filter(x => x.status === 'open' && new Date(x.startsAt) > new Date()).length;
-            const doneJobs = data.opportunities.filter(x => x.status === 'done').length;
-            if (vols + orgs >= 5) {
-              const counts = document.getElementById('counts');
-              counts.innerHTML = [[vols, 'volunteers'], [orgs, 'organizations'], [openJobs, 'open jobs'], [doneJobs, 'jobs done']]
-                .map(([n, l]) => `<div class="card p-3"><p class="text-xl font-display font-extrabold gradient-text">${n}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">${l}</p></div>`).join('');
-              counts.classList.remove('hidden');
-            }
-            // This month: only jobs whose date falls in the current calendar month count.
-            const now = new Date(), monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-            const month = { ...data, opportunities: data.opportunities.filter(x => new Date(x.startsAt) >= monthStart) };
-            const top = SGC.leaderboard(month).filter(x => x.points > 0).slice(0, 5);
-            if (top.length) {
-              document.getElementById('top-list').innerHTML = top.map(x => `
-                <div class="card p-4 flex lg:flex-col items-center lg:text-center gap-3">
-                  <div class="relative shrink-0">${SG.avatar(x.profile.name, 'w-12 h-12 text-sm', x.profile.avatarUrl)}<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${x.rank === 1 ? 'bg-amber-400 text-white' : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'}">${x.rank}</span></div>
-                  <div class="min-w-0 flex-1"><p class="font-bold text-sm truncate">${SG.esc(x.profile.name)}</p><p class="text-xs text-slate-500 dark:text-slate-400 truncate">${SG.esc(x.profile.location || '')}</p></div>
-                  <p class="font-display font-extrabold gradient-text">${x.points} <span class="text-xs font-semibold text-slate-400">pts</span></p>
-                </div>`).join('');
-              document.getElementById('top').classList.remove('hidden');
-            }
-          }
-        } catch (e) { /* no numbers shown */ }
+        } catch (e) {}
+        try { await load(); } catch (e) { list.innerHTML = emptyRow('No finished jobs yet. Be the first on the board.'); }
+        // Live: when a job is marked done (or anything changes), reload once things settle.
+        let t = null; const soon = () => { clearTimeout(t); t = setTimeout(() => load().catch(() => {}), 400); };
+        try {
+          const ch = client.channel('landing-board');
+          ['applications', 'opportunities', 'reviews', 'profiles'].forEach(tb => ch.on('postgres_changes', { event: '*', schema: 'public', table: tb }, soon));
+          ch.subscribe();
+        } catch (e) {}
       }
       SG.revealOnScroll();
     })();
