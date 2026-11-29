@@ -53,6 +53,20 @@
       const app = SGViews.createApp({ store, mount: document.getElementById('app'), onSignOut: signOut });
       await store.init();
       app.render();
+      // Signed in as a specific role: use that profile, or create it for this email.
+      let wantRole = null;
+      try { wantRole = sessionStorage.getItem('sg_role'); sessionStorage.removeItem('sg_role'); } catch (e) {}
+      if (wantRole && store.me && (wantRole === 'volunteer' || wantRole === 'organization')) {
+        const have = (store.myProfiles || []).find(p => p.role === wantRole);
+        if (have) { store.switchProfile(have.id); location.hash = wantRole === 'organization' ? '#mine' : '#browse'; app.render(); }
+        else {
+          try {
+            await store.addProfile(wantRole);
+            SG.toast(`Your ${wantRole} profile is ready. Fill it in.`, 'success');
+            location.hash = '#edit'; app.render();
+          } catch (e) { SG.toast(SG.friendlyError(e), 'error'); }
+        }
+      }
       // Coming from sign-up with an email that already had an account: add the second profile.
       let add = null;
       try { add = JSON.parse(sessionStorage.getItem('sg_add') || 'null'); sessionStorage.removeItem('sg_add'); } catch (e) {}

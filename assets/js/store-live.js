@@ -58,7 +58,7 @@
         const have = mine().find(p => p.role === role);
         if (have) { store.switchProfile(have.id); return have; }
         const base = store.me;
-        const rows = await after(client.from('profiles').insert({ user_id: user.id, role, display_name: (name || (base && base.name) || 'My profile').slice(0, 60), location: location != null ? location : (base ? base.location : ''), province: province != null ? province : (base ? base.province || '' : '') }).select());
+        const rows = await after(client.from('profiles').insert({ user_id: user.id, role, display_name: (name || (user.email || 'me').split('@')[0]).slice(0, 60), location: location != null ? location : (base ? base.location : ''), province: province != null ? province : (base ? base.province || '' : '') }).select());
         store.switchProfile(rows[0].id);
         return store.me;
       },

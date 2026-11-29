@@ -146,6 +146,7 @@
     if (/Database error saving new user/i.test(msg)) return 'Could not create the account. The database setup (supabase_schema.sql) must be run first.';
     if (/row-level security/i.test(msg)) return 'You don\'t have permission to do that with this account.';
     if (/Bucket not found/i.test(msg)) return 'Photo storage isn\'t set up yet. Run supabase_schema.sql again in Supabase.';
+    if (/user_id|province|schema cache/i.test(msg)) return 'The database needs the latest update. Run supabase_schema.sql again in the Supabase SQL Editor.';
     if (/relation .* does not exist|Could not find the (table|function)/i.test(msg)) return 'The database isn\'t set up yet. Run supabase_schema.sql in the Supabase SQL Editor.';
     return msg;
   }
@@ -171,6 +172,7 @@
     copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>',
     undo: '<path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-1"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/><circle cx="12" cy="10" r="3"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -180,6 +182,34 @@
   };
   function icon(name, cls) {
     return `<svg class="${cls || 'w-4 h-4'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+  }
+  // Volunteer leaderboard table, used on the homepage and in the app. Shows name and location only.
+  // With no rows it still looks like a board: three open spots and a short note.
+  function boardTable(rows, opts) {
+    const o = opts || {};
+    const cols = 'grid grid-cols-[2.5rem_1fr_auto] sm:grid-cols-[3rem_1fr_11rem_4rem_5rem] gap-3 items-center px-4 sm:px-5';
+    const head = `<div class="hidden sm:grid ${cols.replace('grid ', '')} py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-white/10"><span>Rank</span><span>Volunteer</span><span>Location</span><span class="text-right">Jobs</span><span class="text-right">Points</span></div>`;
+    const medal = r => r === 1 ? 'bg-amber-400 text-white' : r === 2 ? 'bg-slate-300 text-slate-700 dark:bg-slate-500 dark:text-white' : r === 3 ? 'bg-orange-200 text-orange-800 dark:bg-orange-500/30 dark:text-orange-200' : 'text-slate-400';
+    const place = p => [p.location, p.province].filter(Boolean).join(', ');
+    if (!rows.length) {
+      const ghost = [1, 2, 3].map(r => `<div class="${cols} py-3 border-b border-slate-100 dark:border-white/10 opacity-60">
+          <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-display font-extrabold ${medal(r)}">${r}</span>
+          <div class="flex items-center gap-3 min-w-0"><span class="w-9 h-9 rounded-full bg-slate-200 dark:bg-white/10 shrink-0"></span><span class="text-sm text-slate-400">Open spot</span></div>
+          <span class="hidden sm:block h-2.5 w-24 rounded-full bg-slate-100 dark:bg-white/10"></span><span class="hidden sm:block text-right text-sm text-slate-300">–</span><span class="text-right text-sm text-slate-300">–</span></div>`).join('');
+      return head + ghost + `<p class="px-5 py-6 text-center text-sm text-slate-500 dark:text-slate-400">${esc(o.emptyText || 'No one on the board yet. The first finished job puts you here.')}</p>`;
+    }
+    return head + rows.map(r => {
+      const tag = o.link ? 'a' : 'div';
+      return `<${tag} ${o.link ? `href="${o.link(r)}"` : ''} class="${cols} py-3 border-b last:border-0 border-slate-100 dark:border-white/10 ${o.link ? 'hover:bg-slate-50 dark:hover:bg-white/5' : ''} ${o.meId === r.profile.id ? 'bg-orange-50/60 dark:bg-orange-500/10' : ''}">
+        <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-display font-extrabold ${medal(r.rank)}">${r.rank}</span>
+        <div class="flex items-center gap-3 min-w-0">${avatar(r.profile.name, 'w-9 h-9 text-xs', r.profile.avatarUrl)}
+          <div class="min-w-0"><p class="font-bold text-sm truncate">${esc(r.profile.name)} <span class="font-normal text-xs text-slate-400">${esc(r.level.name)}</span></p>
+          <p class="sm:hidden text-xs text-slate-500 truncate">${esc(place(r.profile))}</p></div></div>
+        <span class="hidden sm:block text-sm text-slate-600 dark:text-slate-300 truncate">${esc(place(r.profile) || '—')}</span>
+        <span class="hidden sm:block text-right text-sm">${r.jobs.length}</span>
+        <span class="text-right font-display font-extrabold gradient-text">${r.points}</span>
+      </${tag}>`;
+    }).join('');
   }
   function brand(href) {
     return `<a href="${href || '/'}" class="flex items-center gap-2.5 group">
@@ -246,6 +276,6 @@
     impactStats, formatHours,
     esc, initials, avatar, timeAgo, categoryChip, toast, confetti, copyText,
     toggleTheme, wireThemeButtons, sb, friendlyError,
-    icon, brand, themeButton, revealOnScroll, countUp
+    icon, boardTable, brand, themeButton, revealOnScroll, countUp
   };
 })();

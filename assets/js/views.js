@@ -37,7 +37,7 @@
         <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           ${SG.brand('/')}
           <nav id="nav" class="hidden md:flex items-center gap-1" aria-label="Main"></nav>
-          <div class="flex items-center gap-2">${SG.themeButton()}<div id="user-slot" class="relative"></div></div>
+          <div class="flex items-center gap-2"><span id="hdr-cta"></span>${SG.themeButton()}<div id="user-slot" class="relative"></div></div>
         </div>
       </header>
       <main id="view" class="flex-1 max-w-6xl w-full mx-auto px-4 pt-6 pb-28 md:pb-12"></main>
@@ -53,6 +53,7 @@
       const active = route.name === 'u' && route.args[0] === me().id ? 'me' : route.name;
       mount.querySelector('#nav').innerHTML = items.map(n => `<a href="#${n.route}" class="nav-pill ${active === n.route ? 'active' : ''}">${n.label}</a>`).join('');
       mount.querySelector('#tabs').innerHTML = `<div class="flex">${items.map(n => `<a href="#${n.route}" class="tab-item ${active === n.route ? 'active' : ''}">${icon(n.icon, 'w-5 h-5')}<span>${n.label}</span></a>`).join('')}</div>`;
+      mount.querySelector('#hdr-cta').innerHTML = isOrg() && store.me ? `<a href="#post" class="btn btn-primary btn-sm">${icon('plus')}<span class="hidden sm:inline">Post a job</span></a>` : '';
       mount.querySelector('#user-slot').innerHTML = `
         <button data-action="menu" class="flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-3 py-1 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer" aria-label="Account menu">
           ${av(me(), 'w-8 h-8 text-[11px]')}<span class="hidden sm:block text-sm font-semibold max-w-[10rem] truncate">${esc(me().name)}</span>
@@ -119,7 +120,7 @@
         <div class="flex items-start gap-3 mb-3">
           ${av(org, 'w-10 h-10 text-xs')}
           <div class="min-w-0 flex-1">
-            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(org ? org.name : 'Organization')}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(org ? org.name : 'Organization')}${org ? ` · ${orgRep(org.id).line}` : ''}</p>
             <h3 class="font-bold leading-snug">${esc(o.title)}</h3>
           </div>
           ${opts && opts.showApp ? appChip(myApp(o)) : statusChip(o)}
@@ -132,6 +133,14 @@
         ${isOrg() && o.orgId === me().id ? `<p class="mt-3 text-xs text-slate-500">${st.pending.length ? `<b class="text-amber-600">${st.pending.length} waiting for you</b> · ` : ''}${st.accepted.length}/${o.spots} volunteers</p>` : ''}
       </a>`;
     }
+
+    // Organization reputation: rating from volunteers, jobs done, volunteers thanked. No ranking.
+    function orgRep(orgId) {
+      const s = SGC.statsFor(D(), orgId);
+      const topHost = s.rating >= 4.5 && s.received.length >= 3;
+      return { ...s, topHost, line: [s.rating ? `★ ${s.rating}` : 'New', `${s.done.length} job${s.done.length === 1 ? '' : 's'} done`].join(' · ') };
+    }
+    const topHostChip = () => `<span class="chip chip-amber inline-flex items-center gap-1">${icon('star', 'w-3 h-3')} Top host</span>`;
 
     function personRow(row, extra) {
       const p = row.profile;
@@ -219,11 +228,11 @@
       const open = posts.filter(o => o.status === 'open'), done = posts.filter(o => o.status === 'done');
       const s = SGC.statsFor(D(), me().id);
       view.innerHTML = `
-        ${pageHead('Organization', 'My posts', `<a href="#post" class="btn btn-primary">${icon('bolt')} Post an opportunity</a>`)}
-        ${statsStrip([[open.length, 'open posts'], [done.length, 'jobs done'], [s.helpers, 'volunteers helped'], [s.rating ? '★ ' + s.rating : '—', 'your rating']])}
+        ${pageHead('Organization', 'My posts', `<a href="#post" class="btn btn-primary">${icon('plus')} Post a job</a>`)}
+        ${statsStrip([[open.length, 'open posts'], [done.length, 'jobs done'], [s.helpers, 'volunteers thanked'], [s.rating ? '★ ' + s.rating : '—', 'your rating']])}
         ${todo.length ? `<div data-tour="todo" class="card p-4 mt-5"><p class="font-bold text-sm mb-2">Needs your attention</p><div class="flex flex-wrap gap-2">${todo.join('')}</div></div>` : ''}
         <h2 class="font-bold mt-8 mb-3">Open</h2>
-        <div class="grid md:grid-cols-2 gap-4">${open.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('No open posts. Say what you need, when and where, and how many people.', '<a href="#post" class="btn btn-primary btn-sm">Post an opportunity</a>')}</div>`}</div>
+        <div class="grid md:grid-cols-2 gap-4">${open.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('No open posts. Say what you need, when and where, and how many people.', '<a href="#post" class="btn btn-primary btn-sm">Post a job</a>')}</div>`}</div>
         ${done.length ? `<h2 class="font-bold mt-8 mb-3">Finished</h2><div class="grid md:grid-cols-2 gap-4">${done.map(o => oppCard(o)).join('')}</div>` : ''}`;
     }
 
@@ -254,33 +263,18 @@
     // ------------------------------------------------------------ leaderboard
     function renderLeaders() {
       const P = SGC.POINTS;
-      let body;
-      if (ui.board === 'organizations') {
-        const orgs = D().profiles.filter(p => p.role === 'organization')
-          .filter(p => !ui.province || p.province === ui.province)
-          .filter(p => !ui.location || SGC.sameText(p.location, ui.location))
-          .map(p => ({ p, s: SGC.statsFor(D(), p.id) }))
-          .filter(x => x.s.done.length || x.s.received.length)
-          .sort((a, b) => (b.s.rating || 0) - (a.s.rating || 0) || b.s.helpers - a.s.helpers);
-        body = orgs.map(({ p, s }) => `<a href="#u/${p.id}" class="card card-hover p-4 flex items-center gap-3">${av(p, 'w-11 h-11 text-sm')}
-          <div class="min-w-0 flex-1"><p class="font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${esc(SGC.place(p) || '—')} · ${s.done.length} jobs done · ${s.helpers} volunteers helped</p></div>
-          <div class="text-right"><p class="font-bold text-amber-500">${s.rating ? '★ ' + s.rating : '—'}</p><p class="text-[11px] text-slate-400">${s.received.length} review(s)${s.difficulty ? ` · toughness ${s.difficulty}/5` : ''}</p></div></a>`).join('');
-      } else {
-        body = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location, province: ui.province }).map(r => personRow(r)).join('');
-      }
+      const anyone = SGC.leaderboard(D()).length;
+      const rows = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location, province: ui.province });
       view.innerHTML = `
-        ${pageHead('Leaderboard', 'Who is giving the most?')}
+        ${pageHead('Leaderboard', 'Top volunteers')}
         <div data-tour="rules" class="card p-4 mb-5 grid sm:grid-cols-3 gap-3 text-sm">
           <div><b>+${P.perJob}</b> for every finished job</div>
           <div><b>+${P.perHour}</b> for every hour given</div>
           <div><b>+${P.perStar}</b> for every star an organization gives you</div>
           <p class="sm:col-span-3 text-xs text-slate-500">${SGC.LEVELS.map(l => `${l.name} ${l.min}+`).join(' · ')}</p>
         </div>
-        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-white/10 p-1 mb-4">
-          ${['volunteers', 'organizations'].map(b => `<button data-action="board" data-board="${b}" class="px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer ${ui.board === b ? 'bg-white dark:bg-ink shadow' : 'text-slate-500'}">${b === 'volunteers' ? 'Volunteers' : 'Organizations'}</button>`).join('')}
-        </div>
-        ${filterBar(ui.board === 'volunteers' ? SGC.skillsInUse(D()) : [], SGC.locations(D(), ui.province), false)}
-        <div class="space-y-3">${body || empty('No finished jobs yet. Be the first.')}</div>`;
+        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D(), ui.province), false)}
+        <div class="card overflow-hidden">${SG.boardTable(rows, { link: r => '#u/' + r.profile.id, meId: me().id, emptyText: anyone ? 'No one from here is on the board yet.' : '' })}</div>`;
     }
 
     // ------------------------------------------------------------ opportunity detail
@@ -384,7 +378,7 @@
           <div class="relative flex flex-col sm:flex-row gap-5 sm:items-center">
             ${av(p, 'w-24 h-24 text-2xl')}
             <div class="flex-1 min-w-0">
-              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? 'Volunteer' : 'Organization', vol ? 'orange' : 'violet')}${vol ? chip(s.level.name, 'amber') : ''}${p.location ? chip(esc(SGC.place(p))) : ''}</div>
+              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? 'Volunteer' : 'Organization', vol ? 'orange' : 'violet')}${vol ? chip(s.level.name, 'amber') : (orgRep(p.id).topHost ? topHostChip() : '')}${p.location ? chip(esc(SGC.place(p))) : ''}</div>
               <h1 class="text-3xl font-extrabold">${esc(p.name)}</h1>
               ${p.about ? `<p class="text-slate-600 dark:text-slate-300 mt-1">${esc(p.about)}</p>` : mine ? '<p class="text-slate-400 mt-1">Add a short about section so people know you.</p>' : ''}
             </div>
@@ -393,11 +387,11 @@
           <div class="relative mt-4"><p class="label">${vol ? 'Skills' : 'Skills we usually need'}</p><div class="flex flex-wrap gap-1.5">${skillChips(p.skills) || '<span class="text-sm text-slate-400">None yet</span>'}</div></div>
         </div>
         ${vol ? statsStrip([[s.points, 'points'], [rank ? '#' + rank : 'Unranked', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given'], [s.rating ? '★ ' + s.rating : '—', 'avg rating']])
-              : statsStrip([[s.done.length, 'jobs done'], [s.helpers, 'volunteers helped'], [s.rating ? '★ ' + s.rating : '—', 'rating from volunteers'], [s.difficulty ? s.difficulty + '/5' : '—', 'job toughness']])}
+              : statsStrip([[s.done.length, 'jobs done'], [s.helpers, 'volunteers thanked'], [s.rating ? '★ ' + s.rating : 'New', 'rating from volunteers'], [s.difficulty ? s.difficulty + '/5' : '—', 'job toughness']])}
         ${vol && mine ? `<div class="card p-4 mt-3 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><b>How your ${s.points} points add up:</b><span>${s.jobs.length} jobs × ${SGC.POINTS.perJob} = ${s.breakdown.jobs}</span><span>${s.hours} h × ${SGC.POINTS.perHour} = ${s.breakdown.hours}</span><span>${s.stars} stars × ${SGC.POINTS.perStar} = ${s.breakdown.stars}</span>${s.level.next ? `<span class="text-orange-600 font-semibold">${s.level.next.min - s.points} to ${s.level.next.name}</span>` : ''}</div>` : ''}
         <div class="grid lg:grid-cols-2 gap-5 mt-5">
           <div><h2 class="font-bold mb-3">${vol ? 'Volunteer history' : 'Posts'}</h2>
-            <div class="space-y-2">${history.map(o => `<a href="#opp/${o.id}" class="card card-hover p-3 flex items-center gap-3"><span class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${o.status === 'done' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10' : 'bg-slate-100 text-slate-500 dark:bg-white/10'}">${icon(o.status === 'done' ? 'check' : 'calendar', 'w-4 h-4')}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))} · ${o.hours} h${vol && profile(o.orgId) ? ' · ' + esc(profile(o.orgId).name) : ''}</p></div></a>`).join('') || empty(vol ? 'No finished jobs yet.' : 'No posts yet.')}</div>
+            <div class="space-y-2">${history.map(o => `<a href="#opp/${o.id}" class="card card-hover p-3 flex items-center gap-3"><span class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${o.status === 'done' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10' : 'bg-slate-100 text-slate-500 dark:bg-white/10'}">${icon(o.status === 'done' ? 'check' : 'calendar', 'w-4 h-4')}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))} · ${o.hours} h${vol && profile(o.orgId) ? ' · ' + esc(profile(o.orgId).name) : ''}</p></div></a>`).join('') || empty(vol ? 'No finished jobs yet.' : 'No posts yet.', !vol && mine ? '<a href="#post" class="btn btn-primary btn-sm">Post a job</a>' : '')}</div>
           </div>
           <div data-tour="reviews"><h2 class="font-bold mb-3">Reviews received ${s.received.length ? `<span class="text-slate-400">${s.received.length}</span>` : ''}</h2>
             <div class="card p-5">${s.received.map(reviewCard).join('') || '<p class="text-sm text-slate-500">No reviews yet.</p>'}</div>
@@ -522,7 +516,7 @@
         { hash: '#opp/o-walk', sel: '[data-action="complete"]', title: 'Mark it done', text: 'After the job, mark it done. Volunteers get their points, then you review them.' },
         { hash: '#people', sel: '#view .space-y-3, #view .grid', title: 'Find volunteers', text: 'Search by skill and city, then invite people to a job.' },
         { hash: '#post', sel: '#view form', title: 'Post a job', text: 'Skills, date and time, place, and how many people you need.' },
-        { hash: '#leaders', sel: '[data-tour="rules"]', title: 'Leaderboard', text: 'Volunteers earn points. Organizations are ranked by their reviews.' }
+        { hash: '#leaders', sel: '[data-tour="rules"]', title: 'Leaderboard', text: 'Volunteers earn points for every finished job. Your rating from volunteers shows on your profile and job cards.' }
       ]
     };
     const TOUR_KEY = 'sg_tour';

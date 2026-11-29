@@ -51,16 +51,18 @@
           <div id="msg" class="hidden rounded-xl p-3 text-sm mb-4"></div>
 
           <form id="auth-form" class="space-y-4" novalidate>
-            <div class="signup-only space-y-4">
-              <p class="text-sm font-semibold">I am signing up as…</p>
+            <div class="space-y-2">
+              <p class="text-sm font-semibold" id="role-label">I am signing up as…</p>
               <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer"><input type="radio" name="role" value="volunteer" class="peer sr-only" checked>
+                <label class="cursor-pointer"><input type="radio" name="role" value="volunteer" class="peer sr-only">
                   <span class="block rounded-2xl border-2 border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-orange-400 peer-checked:bg-orange-50 dark:peer-checked:bg-orange-500/10">
                     <span class="text-orange-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8a8 8 0 008 8h2a8 8 0 008-8v-2a2 2 0 00-4 0"/></svg></span><span class="block text-sm font-bold mt-1">Volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">I want to help</span></span></label>
                 <label class="cursor-pointer"><input type="radio" name="role" value="organization" class="peer sr-only">
                   <span class="block rounded-2xl border-2 border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-violet-400 peer-checked:bg-violet-50 dark:peer-checked:bg-violet-500/10">
                     <span class="text-violet-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">I need volunteers</span></span></label>
               </div>
+            </div>
+            <div class="signup-only space-y-4">
               <div><label class="label" for="name" id="name-label">Your name</label><input id="name" name="name" maxlength="60" class="input" placeholder="Alex Rivera" autocomplete="name"></div>
               <div class="grid grid-cols-2 gap-3">
                 <div><label class="label" for="province">Province</label><select id="province" name="province" class="input"><option value="">Choose…</option><option value="AB">Alberta</option><option value="BC">British Columbia</option><option value="MB">Manitoba</option><option value="NB">New Brunswick</option><option value="NL">Newfoundland and Labrador</option><option value="NS">Nova Scotia</option><option value="NT">Northwest Territories</option><option value="NU">Nunavut</option><option value="ON">Ontario</option><option value="PE">Prince Edward Island</option><option value="QC">Quebec</option><option value="SK">Saskatchewan</option><option value="YT">Yukon</option></select></div>
@@ -70,7 +72,7 @@
             <div><label class="label" for="email">Email</label><input id="email" name="email" type="email" required class="input" placeholder="you@example.com" autocomplete="email"></div>
             <div><label class="label" for="password">Password</label><input id="password" name="password" type="password" required minlength="6" class="input" placeholder="At least 6 characters" autocomplete="current-password"></div>
             <button id="submit" type="submit" class="btn btn-primary btn-lg w-full">Sign in</button>
-            <p class="signup-only text-xs text-slate-500 dark:text-slate-400 text-center">Want to volunteer <b>and</b> post for an organization? Make two accounts, one email each. We never show your email to anyone.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 text-center">One email can have a volunteer profile and an organization profile. Pick which one to use above. Your email is never shown.</p>
           </form>
 
           <div class="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 p-4 text-sm flex items-center justify-between gap-3">
@@ -114,6 +116,7 @@
         document.getElementById('title').textContent = up ? 'Create your account' : 'Welcome back';
         document.getElementById('subtitle').textContent = up ? 'Join in under a minute. Free, forever.' : 'Sign in to your SkillGift space.';
         submit.textContent = up ? 'Create account' : 'Sign in';
+        document.getElementById('role-label').textContent = up ? 'I am signing up as…' : 'Sign in as…';
         document.getElementById('password').autocomplete = up ? 'new-password' : 'current-password';
         clear();
       }
@@ -125,6 +128,7 @@
         form.name.placeholder = org ? 'Riverdale Animal Shelter' : 'Alex Rivera';
       }));
       setMode(mode);
+      if (params.get('role') === 'volunteer') { const r = form.querySelector('input[value=volunteer]'); r.checked = true; }
       if (params.get('role') === 'organization') { const r = form.querySelector('input[value=organization]'); r.checked = true; r.dispatchEvent(new Event('change')); }
 
       if (!client) { show('Sign-in is unavailable: the Supabase client could not load.'); submit.disabled = true; return; }
@@ -151,6 +155,7 @@
         const password = form.password.value;
         if (!/^\S+@\S+\.\S+$/.test(email)) return show('Please enter a valid email.');
         if (password.length < 6) return show('Password needs at least 6 characters.');
+        if (!form.role.value) return show(mode === 'signup' ? 'Pick Volunteer or Organization first.' : 'Pick whether you are signing in as a Volunteer or an Organization.');
 
         submit.disabled = true;
         const label = submit.textContent;
@@ -159,6 +164,8 @@
           if (mode === 'signin') {
             const { error } = await client.auth.signInWithPassword({ email, password });
             if (error) throw error;
+            // Land on the profile for the role picked above (the app creates it if this email doesn't have one yet).
+            try { if (!sessionStorage.getItem('sg_add')) sessionStorage.setItem('sg_role', form.role.value); } catch (e) {}
             location.replace('app');
             return;
           }

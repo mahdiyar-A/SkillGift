@@ -43,7 +43,7 @@
       <h1 class="text-5xl sm:text-6xl font-extrabold leading-[1.05] mb-6">Give your skills.<br><span class="gradient-text">Get thanked.</span></h1>
       <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">Volunteers find work that fits their skills. Organizations find the right people.</p>
       <div class="grid sm:grid-cols-2 gap-3 mb-5 max-w-xl">
-        <a id="cta-vol" href="login?mode=signup" class="card card-hover p-5 flex items-center gap-4">
+        <a id="cta-vol" href="login?mode=signup&role=volunteer" class="card card-hover p-5 flex items-center gap-4">
           <span id="ic-vol" class="w-11 h-11 shrink-0 rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/10 flex items-center justify-center"></span>
           <span><span class="block font-bold">I want to volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">Find work that fits your skills</span></span>
         </a>
@@ -92,15 +92,11 @@
       <p class="text-sm text-slate-500 dark:text-slate-400" id="lb-rules"></p>
     </div>
     <div class="card overflow-hidden">
-      <div class="p-3 sm:p-4 border-b border-slate-100 dark:border-white/10 grid sm:grid-cols-[1fr_13rem_11rem] gap-2">
-        <input id="lb-q" type="search" class="input" placeholder="Search by name or skill" aria-label="Search volunteers">
-        <select id="lb-prov" class="input" aria-label="Province"><option value="">All of Canada</option></select>
-        <select id="lb-city" class="input" aria-label="City"><option value="">All cities</option></select>
+      <div class="p-3 sm:p-4 border-b border-slate-100 dark:border-white/10 grid grid-cols-2 sm:flex sm:justify-end gap-2">
+        <select id="lb-prov" class="input sm:w-56" aria-label="Province"><option value="">All of Canada</option></select>
+        <select id="lb-city" class="input sm:w-48" aria-label="City"><option value="">All cities</option></select>
       </div>
-      <div class="hidden sm:grid grid-cols-[3rem_1fr_10rem_5rem_5rem] gap-3 px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-white/10">
-        <span>Rank</span><span>Volunteer</span><span>Location</span><span class="text-right">Jobs</span><span class="text-right">Points</span>
-      </div>
-      <div id="lb-list"><p class="p-6 text-sm text-slate-500">Loading…</p></div>
+      <div id="lb-list"></div>
     </div>
   </section>
 
@@ -169,11 +165,10 @@
       // Leaderboard and counts: real database data only, refreshed live.
       const P = SGC.POINTS;
       document.getElementById('lb-rules').textContent = `+${P.perJob} per finished job · +${P.perHour} per hour · +${P.perStar} per star`;
-      const lb = { q: '', province: '', city: '' };
+      const lb = { province: '', city: '' };
       const provSel = document.getElementById('lb-prov'), citySel = document.getElementById('lb-city'), list = document.getElementById('lb-list');
       provSel.insertAdjacentHTML('beforeend', SGC.PROVINCES.map(([c, n]) => `<option value="${c}">${n}</option>`).join(''));
       let data = { profiles: [], opportunities: [], applications: [], reviews: [], comments: [] };
-      const emptyRow = t => `<p class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">${t}</p>`;
 
       function fillCities() {
         const cities = SGC.locations({ profiles: data.profiles.filter(p => p.role === 'volunteer'), opportunities: [] }, lb.province);
@@ -181,22 +176,10 @@
         citySel.innerHTML = '<option value="">All cities</option>' + cities.map(c => `<option ${SGC.sameText(c, lb.city) ? 'selected' : ''}>${SG.esc(c)}</option>`).join('');
       }
       function drawBoard() {
-        const all = SGC.leaderboard(data);
-        if (!all.length) { list.innerHTML = emptyRow('No finished jobs yet. Be the first on the board.'); return; }
-        const rows = SGC.leaderboard(data, { q: lb.q.trim(), province: lb.province, location: lb.city }).slice(0, 10);
-        if (!rows.length) { list.innerHTML = emptyRow('No one matches these filters yet.'); return; }
-        list.innerHTML = rows.map(r => `
-          <div class="grid grid-cols-[2.5rem_1fr_auto] sm:grid-cols-[3rem_1fr_10rem_5rem_5rem] gap-3 items-center px-4 sm:px-5 py-3 border-b last:border-0 border-slate-100 dark:border-white/10">
-            <span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-display font-extrabold ${r.rank === 1 ? 'bg-amber-400 text-white' : r.rank <= 3 ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' : 'text-slate-400'}">${r.rank}</span>
-            <div class="flex items-center gap-3 min-w-0">${SG.avatar(r.profile.name, 'w-9 h-9 text-xs', r.profile.avatarUrl)}
-              <div class="min-w-0"><p class="font-bold text-sm truncate">${SG.esc(r.profile.name)} <span class="font-normal text-xs text-slate-400">${r.level.name}</span></p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${SG.esc(r.profile.skills.slice(0, 3).join(', '))}<span class="sm:hidden">${SGC.place(r.profile) ? ' · ' + SG.esc(SGC.place(r.profile)) : ''}</span></p></div></div>
-            <span class="hidden sm:block text-sm text-slate-600 dark:text-slate-300 truncate">${SG.esc(SGC.place(r.profile) || '—')}</span>
-            <span class="hidden sm:block text-right text-sm">${r.jobs.length}</span>
-            <span class="text-right font-display font-extrabold gradient-text">${r.points}</span>
-          </div>`).join('');
+        const anyone = SGC.leaderboard(data).length;
+        const rows = SGC.leaderboard(data, { province: lb.province, location: lb.city }).slice(0, 10);
+        list.innerHTML = SG.boardTable(rows, { emptyText: anyone ? 'No one from here is on the board yet.' : '' });
       }
-      document.getElementById('lb-q').addEventListener('input', e => { lb.q = e.target.value; drawBoard(); });
       provSel.addEventListener('change', e => { lb.province = e.target.value; lb.city = ''; fillCities(); drawBoard(); });
       citySel.addEventListener('change', e => { lb.city = e.target.value; drawBoard(); });
 
@@ -228,7 +211,8 @@
           counts.classList.remove('hidden');
         }
       }
-      if (!client) list.innerHTML = emptyRow('No finished jobs yet. Be the first on the board.');
+      drawBoard();
+      if (!client) drawBoard();
       else {
         try {
           const { data: sess } = await client.auth.getSession();
@@ -237,7 +221,7 @@
             document.getElementById('nav-signin').classList.add('hidden');
           }
         } catch (e) {}
-        try { await load(); } catch (e) { list.innerHTML = emptyRow('No finished jobs yet. Be the first on the board.'); }
+        try { await load(); } catch (e) { drawBoard(); }
         // Live: when a job is marked done (or anything changes), reload once things settle.
         let t = null; const soon = () => { clearTimeout(t); t = setTimeout(() => load().catch(() => {}), 400); };
         try {
