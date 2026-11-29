@@ -15,7 +15,6 @@
   <script src="assets/vendor/supabase.min.js"></script>
   <script src="assets/js/shared.js"></script>
   <script src="assets/js/core.js"></script>
-  <script src="assets/js/store-demo.js"></script>
 </head>
 <body class="overflow-x-hidden">
 
@@ -25,8 +24,6 @@
         <span id="brand"></span>
         <nav class="hidden md:flex items-center gap-1 text-sm">
           <a href="#how" class="nav-pill">How it works</a>
-          <a href="#leaders" class="nav-pill">Leaderboard</a>
-          <a href="#thankful" class="nav-pill">Thank-yous</a>
         </nav>
         <div class="flex items-center gap-2">
           <span id="theme-slot"></span>
@@ -38,50 +35,59 @@
   </header>
 
   <!-- Hero -->
-  <section class="relative overflow-x-clip pt-32 pb-16 sm:pt-40 sm:pb-24">
+  <section class="relative overflow-x-clip pt-32 pb-16 sm:pt-40 sm:pb-20">
     <div class="absolute inset-0 grid-bg"></div>
-    <div class="blob w-[28rem] h-[28rem] bg-orange-300 -top-20 -left-32 animate-blob"></div>
-    <div class="blob w-[26rem] h-[26rem] bg-fuchsia-300 top-20 -right-32 animate-blob" style="animation-delay:-4s"></div>
-
     <div class="relative max-w-6xl mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
-      <div class="animate-fade-up">
-        <h1 class="text-5xl sm:text-6xl font-extrabold leading-[1.05] mb-6">Give your skills.<br><span class="gradient-text">Get thanked.</span></h1>
-        <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">SkillGift connects volunteers with organizations that need exactly their skills. Find a job near you, help out, and earn points and reviews.</p>
-        <div class="grid sm:grid-cols-2 gap-3 mb-5 max-w-xl">
-          <a id="cta-vol" href="login?mode=signup" class="card card-hover p-5 block">
-            <span class="text-3xl">🙋</span><p class="font-extrabold mt-2">I want to volunteer</p><p class="text-xs text-slate-500 dark:text-slate-400">Find work that fits your skills</p>
-          </a>
-          <a id="cta-org" href="login?mode=signup&role=organization" class="card card-hover p-5 block">
-            <span class="text-3xl">🏢</span><p class="font-extrabold mt-2">I need volunteers</p><p class="text-xs text-slate-500 dark:text-slate-400">Post a job, pick your people</p>
-          </a>
-        </div>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Just looking? Try the demo <a href="demo?as=volunteer" class="font-semibold text-orange-600 hover:underline">as a volunteer</a> or <a href="demo?as=organization" class="font-semibold text-orange-600 hover:underline">as an organization</a>. No sign-up.</p>
+     <div class="animate-fade-up">
+      <h1 class="text-5xl sm:text-6xl font-extrabold leading-[1.05] mb-6">Give your skills.<br><span class="gradient-text">Get thanked.</span></h1>
+      <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">Volunteers find work that fits their skills. Organizations find the right people.</p>
+      <div class="grid sm:grid-cols-2 gap-3 mb-5 max-w-xl">
+        <a id="cta-vol" href="login?mode=signup" class="card card-hover p-5 flex items-center gap-4">
+          <span id="ic-vol" class="w-11 h-11 shrink-0 rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/10 flex items-center justify-center"></span>
+          <span><span class="block font-bold">I want to volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">Find work that fits your skills</span></span>
+        </a>
+        <a id="cta-org" href="login?mode=signup&role=organization" class="card card-hover p-5 flex items-center gap-4">
+          <span id="ic-org" class="w-11 h-11 shrink-0 rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 flex items-center justify-center"></span>
+          <span><span class="block font-bold">I need volunteers</span><span class="block text-xs text-slate-500 dark:text-slate-400">Post a job, pick your people</span></span>
+        </a>
       </div>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Or try the demo <a href="demo?as=volunteer&tour=1" class="font-semibold text-orange-600 hover:underline">as a volunteer</a> or <a href="demo?as=organization&tour=1" class="font-semibold text-orange-600 hover:underline">as an organization</a>.</p>
+      <div id="counts" class="hidden mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl"></div>
+     </div>
 
-      <!-- Visual -->
-      <div class="relative animate-fade-up" style="animation-delay:.15s">
-        <div class="card p-6 shadow-2xl relative z-10 animate-float">
-          <div class="flex items-center gap-3 mb-3">
-            <span class="w-11 h-11 rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 text-white font-bold flex items-center justify-center">RA</span>
-            <div><p class="text-xs text-slate-500">Riverdale Animal Shelter · ★ 5.0</p><p class="font-bold">Design our adoption day flyer</p></div>
-          </div>
-          <p class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 mb-3"><span>📅 Sat · 10:00 AM</span><span>📍 Calgary</span><span>⏱️ 2 h</span><span>👥 1 spot</span></p>
-          <div class="flex flex-wrap gap-1.5 mb-4"><span class="chip chip-green">Graphic design</span><span class="chip chip-green">Canva</span></div>
-          <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-4">✓ 2 of your skills · in your city</p>
-          <div class="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 p-3 flex items-center gap-3">
-            <span class="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-rose-500 text-white text-xs font-bold flex items-center justify-center">MC</span>
-            <p class="text-sm flex-1"><b>Maya Chen</b> applied</p><span class="btn btn-success btn-sm pointer-events-none">Accept</span>
-          </div>
-        </div>
-        <div class="card p-4 absolute -bottom-8 -left-6 w-64 shadow-xl z-20 hidden sm:block rotate-[-3deg]">
-          <p class="text-amber-500 text-sm">★★★★★</p>
-          <p class="text-xs text-slate-600 dark:text-slate-300">“Your poster brought in 60 coats in one week. Thank you!” 🍁</p>
-        </div>
-        <div class="card p-3 absolute -top-6 -right-4 shadow-xl z-20 hidden sm:flex items-center gap-2 rotate-[4deg]">
-          <span class="text-xl">🏅</span><span class="text-xs font-bold">+48 points · Champion</span>
-        </div>
-      </div>
+     <!-- Product preview (sample) -->
+     <div class="relative animate-fade-up" style="animation-delay:.15s" aria-label="Example of a job on SkillGift">
+       <div class="card p-6 shadow-2xl relative z-10">
+         <div class="flex items-center gap-3 mb-3">
+           <span class="w-11 h-11 rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 text-white font-bold flex items-center justify-center">RA</span>
+           <div><p class="text-xs text-slate-500">Riverdale Animal Shelter · ★ 5.0</p><p class="font-bold">Design our adoption day flyer</p></div>
+         </div>
+         <p class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1 mb-3" id="pv-meta"></p>
+         <div class="flex flex-wrap gap-1.5 mb-4"><span class="chip chip-green">Graphic design</span><span class="chip chip-green">Canva</span></div>
+         <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-4">✓ 2 of your skills · in your city</p>
+         <div class="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 p-3 flex items-center gap-3">
+           <span class="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-rose-500 text-white text-xs font-bold flex items-center justify-center">MC</span>
+           <p class="text-sm flex-1"><b>Maya Chen</b> applied</p><span class="btn btn-success btn-sm pointer-events-none">Accept</span>
+         </div>
+       </div>
+       <div class="card p-4 absolute -bottom-16 -left-6 w-64 shadow-xl z-20 hidden sm:block rotate-[-3deg]">
+         <p class="text-amber-500 text-sm">★★★★★</p>
+         <p class="text-xs text-slate-600 dark:text-slate-300">“Your flyer brought in so many visitors. Thank you!”</p>
+       </div>
+       <div class="card p-3 absolute -top-6 -right-4 shadow-xl z-20 hidden sm:flex items-center gap-2 rotate-[4deg]">
+         <span id="pv-badge" class="w-7 h-7 rounded-full bg-amber-100 text-amber-600 dark:bg-amber-500/15 flex items-center justify-center"></span><span class="text-xs font-bold">+40 points · Helper</span>
+       </div>
+     </div>
     </div>
+  </section>
+
+  <!-- Top volunteers this month (real data only; hidden until someone has points) -->
+  <section id="top" class="hidden max-w-6xl mx-auto px-4 mb-24">
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+      <div><p class="text-xs font-bold uppercase tracking-wider gradient-text mb-1">Leaderboard</p><h2 class="text-3xl font-extrabold">Top volunteers this month</h2></div>
+      <a href="app#leaders" class="text-sm font-semibold text-orange-600 hover:underline">Full leaderboard</a>
+    </div>
+    <div id="top-list" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
   </section>
 
   <!-- How it works -->
@@ -92,61 +98,20 @@
     </div>
     <div class="grid md:grid-cols-2 gap-5">
       <div class="card p-6 reveal">
-        <p class="font-extrabold text-lg mb-4">🙋 Volunteers</p>
+        <p class="font-extrabold text-lg mb-4">Volunteers</p>
         <ol class="space-y-4" id="steps-vol"></ol>
       </div>
       <div class="card p-6 reveal" style="transition-delay:.08s">
-        <p class="font-extrabold text-lg mb-4">🏢 Organizations</p>
+        <p class="font-extrabold text-lg mb-4">Organizations</p>
         <ol class="space-y-4" id="steps-org"></ol>
       </div>
-    </div>
-  </section>
-
-  <!-- Leaderboard -->
-  <section id="leaders" class="relative overflow-hidden mb-24">
-    <div class="absolute inset-0 bg-slate-950"></div>
-    <div class="blob w-[30rem] h-[30rem] bg-amber-600 -top-20 right-0 !opacity-25"></div>
-    <div class="blob w-[24rem] h-[24rem] bg-orange-500 bottom-0 -left-20 !opacity-25"></div>
-    <div class="relative max-w-6xl mx-auto px-4 py-20 text-white grid lg:grid-cols-5 gap-10">
-      <div class="lg:col-span-2 reveal">
-        <p class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">Points & leaderboard</p>
-        <h2 class="text-4xl font-extrabold mb-4">Helping out should feel like a win.</h2>
-        <p class="text-slate-300 mb-6">Every finished job earns points. Simple rules, no secret formula:</p>
-        <ul class="space-y-3 text-sm" id="rules"></ul>
-        <p class="text-xs text-slate-400 mt-6" id="levels"></p>
-      </div>
-      <div class="lg:col-span-3 reveal" style="transition-delay:.1s">
-        <div class="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-5 sm:p-6">
-          <p class="font-bold mb-4">🏆 Top volunteers</p>
-          <div id="board" class="space-y-2"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Thankful wall -->
-  <section id="thankful" class="max-w-6xl mx-auto px-4 mb-24">
-    <div class="text-center max-w-2xl mx-auto mb-10 reveal">
-      <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">🍁 The Thankful Wall</p>
-      <h2 class="text-4xl font-extrabold mb-3">Every job ends with a thank-you</h2>
-      <p class="text-slate-600 dark:text-slate-400">After a job, both sides rate each other: overall, how tough it was, and how well the skills matched.</p>
-    </div>
-    <div id="wall" class="grid md:grid-cols-3 gap-4"></div>
-  </section>
-
-  <!-- Trust -->
-  <section class="max-w-6xl mx-auto px-4 mb-24">
-    <div class="card p-8 sm:p-10 grid md:grid-cols-3 gap-8 reveal">
-      <div><span class="text-3xl">🎯</span><h3 class="font-bold mt-2 mb-1">Simple, fair matching</h3><p class="text-sm text-slate-600 dark:text-slate-400">Jobs are sorted by how many of your skills they need and whether they're in your city.</p></div>
-      <div><span class="text-3xl">⭐</span><h3 class="font-bold mt-2 mb-1">Reviews both ways</h3><p class="text-sm text-slate-600 dark:text-slate-400">Volunteers rate organizations too, so you know what a job is really like before you apply.</p></div>
-      <div><span class="text-3xl">🔒</span><h3 class="font-bold mt-2 mb-1">Your data is safe</h3><p class="text-sm text-slate-600 dark:text-slate-400">Your email is never shown. Only you can edit your profile and posts, enforced by the database.</p></div>
     </div>
   </section>
 
   <section class="max-w-6xl mx-auto px-4 mb-16">
     <div class="relative overflow-hidden rounded-3xl brand-grad text-white p-10 sm:p-14 text-center shadow-glow reveal">
       <h2 class="relative text-4xl sm:text-5xl font-extrabold mb-4">Ready to give something back?</h2>
-      <p class="relative text-white/85 mb-8 max-w-xl mx-auto">Create a free account in under a minute, or click through the demo first.</p>
+      <p class="relative text-white/85 mb-8 max-w-xl mx-auto">It's free and takes a minute.</p>
       <div class="relative flex flex-col sm:flex-row justify-center gap-3">
         <a href="login?mode=signup" class="btn btn-lg bg-white text-rose-600 hover:bg-orange-50">Create account</a>
         <a href="demo" class="btn btn-lg bg-white/15 border border-white/30 hover:bg-white/25">Try the demo</a>
@@ -162,74 +127,80 @@
   <script>
     (async function () {
       'use strict';
-      const { esc } = SG;
       document.getElementById('brand').innerHTML = SG.brand('/');
       document.getElementById('brand-foot').innerHTML = SG.brand('/');
       document.getElementById('theme-slot').innerHTML = SG.themeButton();
       SG.wireThemeButtons();
       SG.revealOnScroll();
       const params = new URLSearchParams(location.search);
-      if (params.get('signedout')) { SG.toast('You are signed out. See you soon! 👋'); history.replaceState(null, '', location.pathname); }
+      if (params.get('signedout')) { SG.toast('You are signed out.'); history.replaceState(null, '', location.pathname); }
 
       const step = (n, t, d) => `<li class="flex gap-3"><span class="w-7 h-7 shrink-0 rounded-full brand-grad text-white text-xs font-bold flex items-center justify-center">${n}</span><div><p class="font-bold text-sm">${t}</p><p class="text-sm text-slate-600 dark:text-slate-400">${d}</p></div></li>`;
       document.getElementById('steps-vol').innerHTML = [
-        step(1, 'Make your profile', 'Add a photo, your city and your skills. Pick from 40+ skills or add your own.'),
-        step(2, 'Apply or get invited', 'Jobs that match your skills and city show up first. Apply in one tap.'),
-        step(3, 'Help out and level up', 'Earn points, climb the leaderboard and collect thank-yous.')
+        step(1, 'Make your profile', 'Add a photo, your city and your skills.'),
+        step(2, 'Apply or get invited', 'Jobs that match your skills and city show up first.'),
+        step(3, 'Help out and level up', 'Earn points and reviews.')
       ].join('');
       document.getElementById('steps-org').innerHTML = [
         step(1, 'Post what you need', 'Title, skills, date and time, place, and how many people.'),
         step(2, 'Pick your people', 'Accept applicants until your spots are full, or invite volunteers yourself.'),
-        step(3, 'Mark it done and say thanks', 'Rate each other and leave a thank-you note for the wall.')
+        step(3, 'Mark it done and say thanks', 'Rate each other and leave a thank-you.')
       ].join('');
-      const P = SGC.POINTS;
-      document.getElementById('rules').innerHTML = [
-        ['🏁', `+${P.perJob}`, 'for every finished job'],
-        ['⏱️', `+${P.perHour}`, 'for every hour you give'],
-        ['⭐', `+${P.perStar}`, 'for every star an organization gives you']
-      ].map(r => `<li class="flex gap-3 items-center"><span class="text-xl">${r[0]}</span><b class="text-amber-200 w-10">${r[1]}</b><span class="text-slate-300">${r[2]}</span></li>`).join('');
-      document.getElementById('levels').textContent = SGC.LEVELS.map(l => `${l.icon} ${l.name} ${l.min}+`).join('   ·   ');
+      document.getElementById('ic-vol').innerHTML = SG.icon('hand', 'w-5 h-5');
+      document.getElementById('ic-org').innerHTML = SG.icon('building', 'w-5 h-5');
+      const meta = (ic, t) => `<span class="inline-flex items-center gap-1">${SG.icon(ic, 'w-3.5 h-3.5 text-slate-400')}${t}</span>`;
+      document.getElementById('pv-meta').innerHTML = meta('calendar', 'Sat · 10:00 AM') + meta('pin', 'Calgary') + meta('clock', '2 h') + meta('users', '1 spot');
+      document.getElementById('pv-badge').innerHTML = SG.icon('star', 'w-4 h-4');
 
-      // Data: live from Supabase when there's enough of it, otherwise the demo data.
-      let data = SGDemo.seed(), source = 'sample data';
+      // Real numbers from the database. Nothing is shown until there is something real to show.
       const client = SG.sb();
       if (client) {
         try {
-          const { data: s } = await client.auth.getSession();
-          if (s && s.session) {
+          const { data: sess } = await client.auth.getSession();
+          if (sess && sess.session) {
             const cta = document.getElementById('nav-cta'); cta.textContent = 'My account'; cta.href = 'app';
             document.getElementById('nav-signin').classList.add('hidden');
           }
           const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000));
-          const [p, o, a, r] = await Promise.race([Promise.all(['profiles', 'opportunities', 'applications', 'reviews'].map(t => client.from(t).select('*'))), timeout]);
-          if (![p, o, a, r].some(x => x.error) && r.data.length >= 3) {
-            data = {
+          const [p, o, a, r] = await Promise.race([Promise.all([
+            client.from('profiles').select('id,role,display_name,location,skills,avatar_url'),
+            client.from('opportunities').select('id,org_id,status,starts_at,hours'),
+            client.from('applications').select('opportunity_id,volunteer_id,status'),
+            client.from('reviews').select('opportunity_id,from_id,to_id,rating')
+          ]), timeout]);
+          if (![p, o, a, r].some(x => x.error)) {
+            const data = {
               profiles: p.data.map(x => ({ id: x.id, role: x.role, name: x.display_name, location: x.location || '', skills: x.skills || [], avatarUrl: x.avatar_url || '' })),
-              opportunities: o.data.map(x => ({ id: x.id, orgId: x.org_id, title: x.title, startsAt: x.starts_at, hours: Number(x.hours), status: x.status, skills: x.skills || [], location: x.location })),
+              opportunities: o.data.map(x => ({ id: x.id, orgId: x.org_id, status: x.status, startsAt: x.starts_at, hours: Number(x.hours) })),
               applications: a.data.map(x => ({ opportunityId: x.opportunity_id, volunteerId: x.volunteer_id, status: x.status })),
-              reviews: r.data.map(x => ({ opportunityId: x.opportunity_id, fromId: x.from_id, toId: x.to_id, rating: x.rating, comment: x.comment, createdAt: x.created_at })),
+              reviews: r.data.map(x => ({ opportunityId: x.opportunity_id, fromId: x.from_id, toId: x.to_id, rating: x.rating })),
               comments: []
             };
-            source = 'live';
+            const vols = data.profiles.filter(x => x.role === 'volunteer').length, orgs = data.profiles.filter(x => x.role === 'organization').length;
+            const openJobs = data.opportunities.filter(x => x.status === 'open' && new Date(x.startsAt) > new Date()).length;
+            const doneJobs = data.opportunities.filter(x => x.status === 'done').length;
+            if (vols + orgs >= 5) {
+              const counts = document.getElementById('counts');
+              counts.innerHTML = [[vols, 'volunteers'], [orgs, 'organizations'], [openJobs, 'open jobs'], [doneJobs, 'jobs done']]
+                .map(([n, l]) => `<div class="card p-3"><p class="text-xl font-display font-extrabold gradient-text">${n}</p><p class="text-[11px] text-slate-500 dark:text-slate-400">${l}</p></div>`).join('');
+              counts.classList.remove('hidden');
+            }
+            // This month: only jobs whose date falls in the current calendar month count.
+            const now = new Date(), monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+            const month = { ...data, opportunities: data.opportunities.filter(x => new Date(x.startsAt) >= monthStart) };
+            const top = SGC.leaderboard(month).filter(x => x.points > 0).slice(0, 5);
+            if (top.length) {
+              document.getElementById('top-list').innerHTML = top.map(x => `
+                <div class="card p-4 flex lg:flex-col items-center lg:text-center gap-3">
+                  <div class="relative shrink-0">${SG.avatar(x.profile.name, 'w-12 h-12 text-sm', x.profile.avatarUrl)}<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${x.rank === 1 ? 'bg-amber-400 text-white' : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'}">${x.rank}</span></div>
+                  <div class="min-w-0 flex-1"><p class="font-bold text-sm truncate">${SG.esc(x.profile.name)}</p><p class="text-xs text-slate-500 dark:text-slate-400 truncate">${SG.esc(x.profile.location || '')}</p></div>
+                  <p class="font-display font-extrabold gradient-text">${x.points} <span class="text-xs font-semibold text-slate-400">pts</span></p>
+                </div>`).join('');
+              document.getElementById('top').classList.remove('hidden');
+            }
           }
-        } catch (e) { /* keep sample data */ }
+        } catch (e) { /* no numbers shown */ }
       }
-      const byId = id => data.profiles.find(p => p.id === id);
-      document.getElementById('board').innerHTML = SGC.leaderboard(data).slice(0, 5).map(r => `
-        <div class="flex items-center gap-3 rounded-2xl p-3 ${r.rank === 1 ? 'bg-white/15 ring-1 ring-amber-400/60' : 'bg-white/5'}">
-          <span class="w-8 text-center text-xl">${['🥇', '🥈', '🥉'][r.rank - 1] || r.rank}</span>
-          ${SG.avatar(r.profile.name, 'w-9 h-9 text-xs', r.profile.avatarUrl)}
-          <div class="flex-1 min-w-0"><p class="text-sm font-bold truncate">${esc(r.profile.name)} <span class="text-xs font-normal text-slate-400">${r.level.icon} ${r.level.name}</span></p>
-          <p class="text-xs text-slate-400 truncate">📍 ${esc(r.profile.location || '—')} · ${esc(r.profile.skills.slice(0, 2).join(', '))}</p></div>
-          <div class="text-right"><p class="font-display font-extrabold text-amber-200">${r.points}</p><p class="text-[11px] text-slate-400">${r.jobs.length} jobs</p></div>
-        </div>`).join('') || '<p class="text-sm text-slate-400">No volunteers yet. Be the first!</p>';
-
-      const thanks = data.reviews.filter(r => r.comment && byId(r.toId) && byId(r.toId).role === 'volunteer').slice(0, 3);
-      document.getElementById('wall').innerHTML = thanks.map(t => {
-        const from = byId(t.fromId), to = byId(t.toId);
-        return `<article class="card p-5 reveal"><p class="text-amber-500 mb-2">${SGC.stars(t.rating)}</p><p class="text-[15px] leading-relaxed mb-4">“${esc(t.comment)}”</p>
-          <div class="flex items-center gap-2 text-xs">${SG.avatar(to.name, 'w-7 h-7 text-[10px]', to.avatarUrl)}<span><b>${esc(to.name)}</b> · thanked by ${esc(from ? from.name : '')}</span></div></article>`;
-      }).join('') || '<p class="text-center text-sm text-slate-500 col-span-full">No thank-yous yet.</p>';
       SG.revealOnScroll();
     })();
   </script>

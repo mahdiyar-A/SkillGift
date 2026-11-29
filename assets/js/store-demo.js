@@ -53,7 +53,7 @@
     ];
     const R = (opportunityId, fromId, toId, rating, difficulty, skillMatch, comment, ago) => ({ id: id('r'), opportunityId, fromId, toId, rating, difficulty, skillMatch, comment, createdAt: at(-ago * D) });
     const reviews = [
-      R('o-poster', 'u-harbor', 'u-maya', 5, 2, 5, 'Thank you Maya! The poster brought in 60 coats in one week. 🧥', 19),
+      R('o-poster', 'u-harbor', 'u-maya', 5, 2, 5, 'Thank you Maya! The poster brought in 60 coats in one week.', 19),
       R('o-poster', 'u-maya', 'u-harbor', 5, 2, 5, 'Super clear brief and so appreciative. Would help again!', 19),
       R('o-photos', 'u-riverdale', 'u-maya', 5, 3, 4, 'Your photos helped 4 cats get adopted. We are so thankful!', 29),
       R('o-photos', 'u-maya', 'u-riverdale', 5, 3, 4, 'The cats were adorable and the team was so welcoming.', 29),

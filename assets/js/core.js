@@ -20,10 +20,10 @@
   // Points: shown on the leaderboard page exactly like this.
   const POINTS = { perJob: 20, perStar: 4, perHour: 5 };
   const LEVELS = [
-    { min: 0, name: 'Newcomer', icon: '🌱' },
-    { min: 50, name: 'Helper', icon: '🤝' },
-    { min: 150, name: 'Champion', icon: '🏅' },
-    { min: 400, name: 'Legend', icon: '🏆' }
+    { min: 0, name: 'Newcomer' },
+    { min: 50, name: 'Helper' },
+    { min: 150, name: 'Champion' },
+    { min: 400, name: 'Legend' }
   ];
   function levelFor(points) {
     let l = LEVELS[0];
@@ -81,7 +81,7 @@
     };
   }
 
-  /** Volunteers ranked by points. Filter by skill and/or location. */
+  /** Volunteers ranked by points (0-point accounts are not ranked). Filter by skill and/or location. */
   function leaderboard(data, filter) {
     const f = filter || {};
     return data.profiles
@@ -89,6 +89,7 @@
       .filter(p => !f.skill || p.skills.some(s => sameText(s, f.skill)))
       .filter(p => !f.location || sameText(p.location, f.location))
       .map(p => ({ profile: p, ...statsFor(data, p.id) }))
+      .filter(row => row.points > 0) // you get ranked after your first finished job
       .sort((a, b) => b.points - a.points || b.jobs.length - a.jobs.length || a.profile.name.localeCompare(b.profile.name))
       .map((row, i) => ({ ...row, rank: i + 1 }));
   }

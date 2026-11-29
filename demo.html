@@ -24,42 +24,44 @@
       const params = new URLSearchParams(location.search);
       const as = params.get('as');
 
-      function start(role) {
+      function start(role, withTour) {
         const store = SGDemo.createDemoStore();
         store.useAccount(role);
+        if (withTour) { store.reset(); store.useAccount(role); }
         if (!location.hash) location.replace('#' + (role === 'organization' ? 'mine' : 'browse'));
-        SGViews.createApp({ store, mount, onSignOut: async () => { location.href = '/'; } });
+        const app = SGViews.createApp({ store, mount, onSignOut: async () => { location.href = '/'; } });
+        if (withTour) { history.replaceState(null, '', location.pathname + '?as=' + role + location.hash); app.startTour(); }
       }
 
-      if (as === 'volunteer' || as === 'organization') return start(as);
+      if (as === 'volunteer' || as === 'organization') return start(as, params.get('tour') === '1');
 
       // Pick a side
-      mount.innerHTML = `
-        <div class="flex-1 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-          <div class="blob w-96 h-96 bg-orange-300 -top-20 -left-20"></div>
-          <div class="blob w-96 h-96 bg-fuchsia-300 bottom-0 -right-20"></div>
-          <div class="relative w-full max-w-3xl text-center">
-            <div class="flex justify-center mb-6">${SG.brand('/')}</div>
-            <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">Demo · no sign-up</p>
-            <h1 class="text-4xl sm:text-5xl font-extrabold mb-3">Which side do you want to try?</h1>
-            <p class="text-slate-600 dark:text-slate-300 mb-10">Everything works and stays in this browser. You can switch sides any time from the bar at the top.</p>
-            <div class="grid sm:grid-cols-2 gap-5 text-left">
-              <a href="demo?as=volunteer" class="card card-hover p-7 block">
-                <span class="text-4xl">🙋</span>
-                <h2 class="text-xl font-extrabold mt-3 mb-1">I want to volunteer</h2>
-                <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Be <b>Maya</b>, a designer in Calgary. Find jobs that fit your skills, apply, accept an invite, and see your points and reviews.</p>
-                <span class="btn btn-primary w-full">Start as a volunteer →</span>
-              </a>
-              <a href="demo?as=organization" class="card card-hover p-7 block">
-                <span class="text-4xl">🏢</span>
-                <h2 class="text-xl font-extrabold mt-3 mb-1">I need volunteers</h2>
-                <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Be <b>Riverdale Animal Shelter</b>. Post a job, accept applicants, invite volunteers, mark a job done and leave a review.</p>
-                <span class="btn btn-dark w-full">Start as an organization →</span>
-              </a>
-            </div>
-            <a href="/" class="inline-block mt-8 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Back to home</a>
+      const step = (n, t) => `<li class="flex items-start gap-3"><span class="w-6 h-6 shrink-0 rounded-full bg-slate-100 dark:bg-white/10 text-[11px] font-bold flex items-center justify-center">${n}</span><span class="text-sm text-slate-600 dark:text-slate-300">${t}</span></li>`;
+      const side = (role, ic, tone, title, who, steps, btn) => `
+        <a href="demo?as=${role}&tour=1" class="card card-hover p-6 sm:p-7 flex flex-col">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="w-12 h-12 rounded-2xl ${tone} flex items-center justify-center">${SG.icon(ic, 'w-6 h-6')}</span>
+            <div><h2 class="text-lg font-extrabold leading-tight">${title}</h2><p class="text-xs text-slate-500 dark:text-slate-400">${who}</p></div>
           </div>
-        </div>`;
+          <ol class="space-y-2.5 mb-6 flex-1">${steps.map((t, i) => step(i + 1, t)).join('')}</ol>
+          <span class="btn ${role === 'volunteer' ? 'btn-primary' : 'btn-dark'} w-full">${btn} ${SG.icon('arrow')}</span>
+        </a>`;
+      mount.innerHTML = `
+        <header class="max-w-5xl w-full mx-auto px-4 h-16 flex items-center justify-between">${SG.brand('/')}<a href="/" class="text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">Back to home</a></header>
+        <main class="flex-1 flex items-center">
+          <div class="w-full max-w-5xl mx-auto px-4 py-10">
+            <div class="max-w-2xl mb-10">
+              <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">Guided demo · 2 minutes</p>
+              <h1 class="text-4xl sm:text-5xl font-extrabold mb-3">See how SkillGift works</h1>
+              <p class="text-slate-600 dark:text-slate-300">Pick a side and we'll walk you through it step by step. Everything here is sample data and stays in your browser.</p>
+            </div>
+            <div class="grid md:grid-cols-2 gap-5">
+              ${side('volunteer', 'hand', 'bg-orange-50 text-orange-600 dark:bg-orange-500/10', 'Volunteer', 'You are Maya, a designer in Calgary', ['Find jobs that fit your skills', 'Apply, or accept an invite', 'Earn points and climb the leaderboard', 'See your reviews'], 'Start the volunteer tour')}
+              ${side('organization', 'building', 'bg-violet-50 text-violet-600 dark:bg-violet-500/10', 'Organization', 'You are Riverdale Animal Shelter', ['See who applied', 'Accept people until spots are full', 'Mark a job done and review', 'Post a new job'], 'Start the organization tour')}
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-8">Ready for the real thing? <a href="login?mode=signup" class="font-semibold text-orange-600 hover:underline">Create a free account</a></p>
+          </div>
+        </main>`;
     })();
   </script>
 </body>

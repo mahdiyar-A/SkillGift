@@ -42,6 +42,7 @@
       </header>
       <main id="view" class="flex-1 max-w-6xl w-full mx-auto px-4 pt-6 pb-28 md:pb-12"></main>
       <nav id="tabs" class="md:hidden fixed bottom-0 inset-x-0 z-30 glass border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]" aria-label="Tabs"></nav>
+      <div id="tour" class="fixed z-40 left-3 right-3 bottom-20 md:bottom-6 md:left-6 md:right-auto md:w-96"></div>
       <div id="modal-root"></div>`;
     const view = mount.querySelector('#view');
     SG.wireThemeButtons();
@@ -69,9 +70,10 @@
           <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center gap-2 text-sm">
             <span class="font-bold flex items-center gap-1.5">${icon('play', 'w-3.5 h-3.5')} Demo</span>
             <span class="text-white/85 hidden sm:inline">You are <b>${esc(me().name)}</b>. Try both sides:</span>
-            <button data-action="demo-as" data-role="volunteer" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${vol ? 'bg-white text-rose-600' : 'bg-white/15 hover:bg-white/25'}">🙋 Volunteer</button>
-            <button data-action="demo-as" data-role="organization" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${!vol ? 'bg-white text-rose-600' : 'bg-white/15 hover:bg-white/25'}">🏢 Organization</button>
+            <button data-action="demo-as" data-role="volunteer" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${vol ? 'bg-white text-rose-600' : 'bg-white/15 hover:bg-white/25'}">Volunteer</button>
+            <button data-action="demo-as" data-role="organization" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${!vol ? 'bg-white text-rose-600' : 'bg-white/15 hover:bg-white/25'}">Organization</button>
             <span class="flex-1"></span>
+            <button data-action="tour-start" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 cursor-pointer">Tour</button>
             <button data-action="demo-reset" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 cursor-pointer">Reset</button>
             <a href="login?mode=signup" class="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-slate-900/80 hover:bg-slate-900">Sign up for real →</a>
           </div>`;
@@ -88,14 +90,14 @@
 
     function statusChip(o) {
       const st = SGC.oppState(D(), o);
-      if (o.status === 'done') return chip('✓ Done', 'green');
+      if (o.status === 'done') return chip('Done', 'green');
       if (st.spotsLeft === 0) return chip('Full', 'slate');
       if (st.isPast) return chip('Date passed', 'amber');
       return chip(`${st.spotsLeft} spot${st.spotsLeft > 1 ? 's' : ''} left`, 'violet');
     }
     function appChip(a) {
       if (!a) return '';
-      const map = { pending: a.kind === 'invited' ? ['📩 Invited', 'violet'] : ['⏳ Applied', 'amber'], accepted: ['✅ You\'re in', 'green'], completed: ['🏁 Completed', 'green'], declined: ['Not this time', 'slate'] };
+      const map = { pending: a.kind === 'invited' ? ['Invited', 'violet'] : ['Applied', 'amber'], accepted: ['You\'re in', 'green'], completed: ['Completed', 'green'], declined: ['Not this time', 'slate'] };
       const m = map[a.status]; return m ? chip(m[0], m[1]) : '';
     }
 
@@ -113,7 +115,7 @@
           ${opts && opts.showApp ? appChip(myApp(o)) : statusChip(o)}
         </div>
         <p class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-1 mb-3">
-          <span>📅 ${esc(SGC.fmtDate(o.startsAt))}</span><span>📍 ${esc(o.location || 'Anywhere')}</span><span>⏱️ ${o.hours} h</span>
+          <span class="inline-flex items-center gap-1">${icon('calendar', 'w-3.5 h-3.5 text-slate-400')}${esc(SGC.fmtDate(o.startsAt))}</span><span class="inline-flex items-center gap-1">${icon('pin', 'w-3.5 h-3.5 text-slate-400')}${esc(o.location || 'Anywhere')}</span><span class="inline-flex items-center gap-1">${icon('clock', 'w-3.5 h-3.5 text-slate-400')}${o.hours} h</span>
         </p>
         <div class="flex flex-wrap gap-1.5">${skillChips(o.skills, f && f.shared)}</div>
         ${f && (f.shared.length || f.sameCity) ? `<p class="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">✓ ${[f.shared.length ? `${f.shared.length} of your skills` : '', f.sameCity ? 'in your city' : ''].filter(Boolean).join(' · ')}</p>` : ''}
@@ -124,12 +126,12 @@
     function personRow(row, extra) {
       const p = row.profile;
       return `<div class="card p-4 flex items-center gap-3">
-        ${row.rank ? `<span class="w-8 text-center font-display font-extrabold ${row.rank <= 3 ? 'text-2xl' : 'text-slate-400'}">${row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>` : ''}
+        ${row.rank ? `<span class="w-8 text-center font-display font-extrabold ${row.rank <= 3 ? 'text-lg text-amber-500' : 'text-slate-400'}">${row.rank}</span>` : ''}
         <a href="#u/${p.id}" class="flex items-center gap-3 min-w-0 flex-1">
           ${av(p, 'w-11 h-11 text-sm')}
           <div class="min-w-0">
-            <p class="font-bold truncate">${esc(p.name)} <span class="text-xs font-normal text-slate-400">${row.level.icon} ${row.level.name}</span></p>
-            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">📍 ${esc(p.location || '—')} · ${esc(p.skills.slice(0, 3).join(', ') || 'No skills yet')}</p>
+            <p class="font-bold truncate">${esc(p.name)} <span class="text-xs font-normal text-slate-400">${row.level.name}</span></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(p.location || '—')} · ${esc(p.skills.slice(0, 3).join(', ') || 'No skills yet')}</p>
           </div>
         </a>
         <div class="text-right shrink-0">
@@ -159,11 +161,11 @@
       list.sort((a, b) => SGC.fit(me(), b).score - SGC.fit(me(), a).score || new Date(a.startsAt) - new Date(b.startsAt));
       view.innerHTML = `
         ${pageHead('Volunteer', 'Find a way to help')}
-        ${!me().skills.length ? `<div class="card p-4 mb-5 flex flex-wrap items-center gap-3 border-orange-300"><span class="text-2xl">👋</span><p class="text-sm flex-1">Add your skills and city so we can show the best matches first.</p><a href="#edit" class="btn btn-primary btn-sm">Add my skills</a></div>` : ''}
-        ${invites.length ? `<h2 class="font-bold mb-3">📩 You're invited</h2><div class="grid md:grid-cols-2 gap-4 mb-8">${invites.map(o => oppCard(o, { showApp: true })).join('')}</div>` : ''}
+        ${!me().skills.length ? `<div class="card p-4 mb-5 flex flex-wrap items-center gap-3 border-orange-300"><p class="text-sm flex-1">Add your skills and city so we can show the best matches first.</p><a href="#edit" class="btn btn-primary btn-sm">Add my skills</a></div>` : ''}
+        ${invites.length ? `<h2 class="font-bold mb-3">You're invited</h2><div class="grid md:grid-cols-2 gap-4 mb-8">${invites.map(o => oppCard(o, { showApp: true })).join('')}</div>` : ''}
         ${filterBar(SGC.skillsInUse(D()), SGC.locations(D()), true)}
         <p class="text-xs text-slate-500 mb-3">${list.length} open opportunit${list.length === 1 ? 'y' : 'ies'} · best matches for your skills and city first · ones you applied to are in My jobs</p>
-        <div class="grid md:grid-cols-2 gap-4">${list.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('Nothing matches these filters right now.', '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear filters</button>')}</div>`}</div>`;
+        <div data-tour="list" class="grid md:grid-cols-2 gap-4">${list.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('Nothing matches these filters right now.', '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear filters</button>')}</div>`}</div>`;
     }
 
     // ------------------------------------------------------------ volunteer: my jobs
@@ -179,12 +181,12 @@
       const section = (title, items, hint) => items.length ? `<h2 class="font-bold mt-8 mb-3">${title}</h2>${hint ? `<p class="text-xs text-slate-500 -mt-2 mb-3">${hint}</p>` : ''}<div class="grid md:grid-cols-2 gap-4">${items.map(o => oppCard(o, { showApp: true })).join('')}</div>` : '';
       view.innerHTML = `
         ${pageHead('Volunteer', 'My jobs', '<a href="#browse" class="btn btn-primary btn-sm">Find more work</a>')}
-        ${statsStrip([[s.points, 'points'], [`${s.level.icon} ${s.level.name}`, 'level'], [SGC.rankOf(D(), me().id) ? '#' + SGC.rankOf(D(), me().id) : '—', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given']])}
-        ${toReview.length ? `<div class="card p-4 mt-5 flex flex-wrap items-center gap-3"><span class="text-2xl">⭐</span><p class="text-sm flex-1">Rate the organizations you helped. It helps other volunteers.</p>${toReview.map(o => `<a href="#review/${o.id}/${o.orgId}" class="btn btn-ghost btn-sm">Review ${esc(profile(o.orgId) ? profile(o.orgId).name : '')}</a>`).join('')}</div>` : ''}
-        ${section('📩 Invitations', invited, 'An organization asked for you. Open one to accept or decline.')}
-        ${section('✅ Coming up', upcoming)}
-        ${section('⏳ Waiting for an answer', applied)}
-        ${section('🏁 History', done)}
+        ${statsStrip([[s.points, 'points'], [s.level.name, 'level'], [SGC.rankOf(D(), me().id) ? '#' + SGC.rankOf(D(), me().id) : 'Unranked', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given']])}
+        ${toReview.length ? `<div class="card p-4 mt-5 flex flex-wrap items-center gap-3"><p class="text-sm flex-1">Rate the organizations you helped. It helps other volunteers.</p>${toReview.map(o => `<a href="#review/${o.id}/${o.orgId}" class="btn btn-ghost btn-sm">Review ${esc(profile(o.orgId) ? profile(o.orgId).name : '')}</a>`).join('')}</div>` : ''}
+        ${section('Invitations', invited, 'An organization asked for you. Open one to accept or decline.')}
+        ${section('Coming up', upcoming)}
+        ${section('Waiting for an answer', applied)}
+        ${section('History', done)}
         ${!mine.length ? `<div class="mt-6">${empty('No jobs yet. Find something that fits your skills and apply in one tap.', '<a href="#browse" class="btn btn-primary btn-sm">Find work</a>')}</div>` : ''}`;
     }
 
@@ -198,16 +200,16 @@
       const todo = [];
       posts.forEach(o => {
         const st = SGC.oppState(D(), o);
-        if (o.status === 'open' && st.pending.some(a => a.kind === 'applied')) todo.push(`<a href="#opp/${o.id}" class="btn btn-ghost btn-sm">🙋 ${st.pending.filter(a => a.kind === 'applied').length} new applicant(s): ${esc(o.title)}</a>`);
-        if (o.status === 'open' && st.isPast && st.accepted.length) todo.push(`<a href="#opp/${o.id}" class="btn btn-ghost btn-sm">🏁 Mark done: ${esc(o.title)}</a>`);
-        if (o.status === 'done') st.apps.filter(a => a.status === 'completed' && !reviewed(o.id, me().id, a.volunteerId)).forEach(a => todo.push(`<a href="#review/${o.id}/${a.volunteerId}" class="btn btn-ghost btn-sm">⭐ Review ${esc(profile(a.volunteerId) ? profile(a.volunteerId).name : '')}</a>`));
+        if (o.status === 'open' && st.pending.some(a => a.kind === 'applied')) todo.push(`<a href="#opp/${o.id}" class="btn btn-ghost btn-sm">${st.pending.filter(a => a.kind === 'applied').length} new applicant(s): ${esc(o.title)}</a>`);
+        if (o.status === 'open' && st.isPast && st.accepted.length) todo.push(`<a href="#opp/${o.id}" class="btn btn-ghost btn-sm">Mark done: ${esc(o.title)}</a>`);
+        if (o.status === 'done') st.apps.filter(a => a.status === 'completed' && !reviewed(o.id, me().id, a.volunteerId)).forEach(a => todo.push(`<a href="#review/${o.id}/${a.volunteerId}" class="btn btn-ghost btn-sm">Review ${esc(profile(a.volunteerId) ? profile(a.volunteerId).name : '')}</a>`));
       });
       const open = posts.filter(o => o.status === 'open'), done = posts.filter(o => o.status === 'done');
       const s = SGC.statsFor(D(), me().id);
       view.innerHTML = `
         ${pageHead('Organization', 'My posts', `<a href="#post" class="btn btn-primary">${icon('bolt')} Post an opportunity</a>`)}
         ${statsStrip([[open.length, 'open posts'], [done.length, 'jobs done'], [s.helpers, 'volunteers helped'], [s.rating ? '★ ' + s.rating : '—', 'your rating']])}
-        ${todo.length ? `<div class="card p-4 mt-5"><p class="font-bold text-sm mb-2">Needs your attention</p><div class="flex flex-wrap gap-2">${todo.join('')}</div></div>` : ''}
+        ${todo.length ? `<div data-tour="todo" class="card p-4 mt-5"><p class="font-bold text-sm mb-2">Needs your attention</p><div class="flex flex-wrap gap-2">${todo.join('')}</div></div>` : ''}
         <h2 class="font-bold mt-8 mb-3">Open</h2>
         <div class="grid md:grid-cols-2 gap-4">${open.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('No open posts. Say what you need, when and where, and how many people.', '<a href="#post" class="btn btn-primary btn-sm">Post an opportunity</a>')}</div>`}</div>
         ${done.length ? `<h2 class="font-bold mt-8 mb-3">Finished</h2><div class="grid md:grid-cols-2 gap-4">${done.map(o => oppCard(o)).join('')}</div>` : ''}`;
@@ -245,26 +247,27 @@
         const orgs = D().profiles.filter(p => p.role === 'organization')
           .filter(p => !ui.location || SGC.sameText(p.location, ui.location))
           .map(p => ({ p, s: SGC.statsFor(D(), p.id) }))
+          .filter(x => x.s.done.length || x.s.received.length)
           .sort((a, b) => (b.s.rating || 0) - (a.s.rating || 0) || b.s.helpers - a.s.helpers);
         body = orgs.map(({ p, s }) => `<a href="#u/${p.id}" class="card card-hover p-4 flex items-center gap-3">${av(p, 'w-11 h-11 text-sm')}
-          <div class="min-w-0 flex-1"><p class="font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">📍 ${esc(p.location || '—')} · ${s.done.length} jobs done · ${s.helpers} volunteers helped</p></div>
+          <div class="min-w-0 flex-1"><p class="font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${esc(p.location || '—')} · ${s.done.length} jobs done · ${s.helpers} volunteers helped</p></div>
           <div class="text-right"><p class="font-bold text-amber-500">${s.rating ? '★ ' + s.rating : '—'}</p><p class="text-[11px] text-slate-400">${s.received.length} review(s)${s.difficulty ? ` · toughness ${s.difficulty}/5` : ''}</p></div></a>`).join('');
       } else {
         body = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location }).map(r => personRow(r)).join('');
       }
       view.innerHTML = `
         ${pageHead('Leaderboard', 'Who is giving the most?')}
-        <div class="card p-4 mb-5 grid sm:grid-cols-3 gap-3 text-sm">
+        <div data-tour="rules" class="card p-4 mb-5 grid sm:grid-cols-3 gap-3 text-sm">
           <div><b>+${P.perJob}</b> for every finished job</div>
           <div><b>+${P.perHour}</b> for every hour given</div>
-          <div><b>+${P.perStar}</b> for every ⭐ an organization gives you</div>
-          <p class="sm:col-span-3 text-xs text-slate-500">${SGC.LEVELS.map(l => `${l.icon} ${l.name} ${l.min}+`).join(' · ')}</p>
+          <div><b>+${P.perStar}</b> for every star an organization gives you</div>
+          <p class="sm:col-span-3 text-xs text-slate-500">${SGC.LEVELS.map(l => `${l.name} ${l.min}+`).join(' · ')}</p>
         </div>
         <div class="inline-flex rounded-xl bg-slate-100 dark:bg-white/10 p-1 mb-4">
           ${['volunteers', 'organizations'].map(b => `<button data-action="board" data-board="${b}" class="px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer ${ui.board === b ? 'bg-white dark:bg-ink shadow' : 'text-slate-500'}">${b === 'volunteers' ? 'Volunteers' : 'Organizations'}</button>`).join('')}
         </div>
         ${filterBar(ui.board === 'volunteers' ? SGC.skillsInUse(D()) : [], SGC.locations(D()), false)}
-        <div class="space-y-3">${body || empty('Nobody here yet.')}</div>`;
+        <div class="space-y-3">${body || empty('No finished jobs yet. Be the first.')}</div>`;
     }
 
     // ------------------------------------------------------------ opportunity detail
@@ -281,10 +284,10 @@
         if (!a) action = o.status === 'open' && !st.isPast && st.spotsLeft > 0
           ? `<button data-action="apply" data-id="${o.id}" class="btn btn-primary btn-lg w-full">${icon('hand', 'w-5 h-5')} Apply</button><p class="text-xs text-slate-500 mt-2 text-center">${esc(org ? org.name : 'They')} will accept or decline.</p>`
           : `<p class="text-sm text-slate-500">This one isn't taking applications.</p>`;
-        else if (a.status === 'pending' && a.kind === 'invited') action = `<p class="font-bold mb-3">📩 ${esc(org.name)} invited you!</p><div class="flex gap-2"><button data-action="respond" data-id="${a.id}" data-accept="1" class="btn btn-success flex-1">Accept</button><button data-action="respond" data-id="${a.id}" data-accept="0" class="btn btn-ghost flex-1">Decline</button></div>`;
-        else if (a.status === 'pending') action = `<p class="font-bold mb-1">⏳ You applied</p><p class="text-sm text-slate-500 mb-3">Waiting for ${esc(org.name)} to answer.</p><button data-action="withdraw" data-id="${a.id}" class="btn btn-ghost btn-sm">Withdraw</button>`;
-        else if (a.status === 'accepted') action = `<p class="font-bold mb-1">✅ You're in!</p><p class="text-sm text-slate-500">Be there ${esc(SGC.fmtDate(o.startsAt))} at ${esc(o.location || 'the address they share')}. After the job, ${esc(org.name)} marks it done and you get your points.</p>`;
-        else if (a.status === 'completed') action = `<p class="font-bold mb-3">🏁 Done. Thank you!</p>${reviewed(o.id, me().id, o.orgId) ? chip('You reviewed this', 'green') : `<a href="#review/${o.id}/${o.orgId}" class="btn btn-primary w-full">⭐ Review ${esc(org.name)}</a>`}`;
+        else if (a.status === 'pending' && a.kind === 'invited') action = `<p class="font-bold mb-3">${esc(org.name)} invited you</p><div class="flex gap-2"><button data-action="respond" data-id="${a.id}" data-accept="1" class="btn btn-success flex-1">Accept</button><button data-action="respond" data-id="${a.id}" data-accept="0" class="btn btn-ghost flex-1">Decline</button></div>`;
+        else if (a.status === 'pending') action = `<p class="font-bold mb-1">You applied</p><p class="text-sm text-slate-500 mb-3">Waiting for ${esc(org.name)} to answer.</p><button data-action="withdraw" data-id="${a.id}" class="btn btn-ghost btn-sm">Withdraw</button>`;
+        else if (a.status === 'accepted') action = `<p class="font-bold mb-1">You're in</p><p class="text-sm text-slate-500">Be there ${esc(SGC.fmtDate(o.startsAt))} at ${esc(o.location || 'the address they share')}. After the job, ${esc(org.name)} marks it done and you get your points.</p>`;
+        else if (a.status === 'completed') action = `<p class="font-bold mb-3">Job done. Thank you!</p>${reviewed(o.id, me().id, o.orgId) ? chip('You reviewed this', 'green') : `<a href="#review/${o.id}/${o.orgId}" class="btn btn-primary w-full">Review ${esc(org.name)}</a>`}`;
         else action = `<p class="text-sm text-slate-500">This one didn't work out. There are plenty more!</p>`;
       }
       const people = st.apps.filter(x => x.status !== 'declined');
@@ -294,11 +297,11 @@
         let btns = '';
         if (owner && x.status === 'pending' && x.kind === 'applied') btns = `<button data-action="respond" data-id="${x.id}" data-accept="1" class="btn btn-success btn-sm" ${st.spotsLeft ? '' : 'disabled'}>Accept</button><button data-action="respond" data-id="${x.id}" data-accept="0" class="btn btn-ghost btn-sm">Decline</button>`;
         else if (owner && x.status === 'pending') btns = `<span class="chip chip-violet">Invite sent</span><button data-action="withdraw" data-id="${x.id}" class="btn btn-ghost btn-sm">Cancel</button>`;
-        else if (x.status === 'accepted') btns = chip('✅ Going', 'green');
-        else if (x.status === 'completed') btns = owner && !reviewed(o.id, me().id, p.id) ? `<a href="#review/${o.id}/${p.id}" class="btn btn-primary btn-sm">⭐ Review</a>` : chip('🏁 Done', 'green');
+        else if (x.status === 'accepted') btns = chip('Going', 'green');
+        else if (x.status === 'completed') btns = owner && !reviewed(o.id, me().id, p.id) ? `<a href="#review/${o.id}/${p.id}" class="btn btn-primary btn-sm">Review</a>` : chip('Done', 'green');
         else btns = x.kind === 'invited' ? chip('Invited', 'violet') : chip('Applied', 'amber');
         return `<div class="flex items-center gap-3 py-3 border-t border-slate-100 dark:border-white/10 first:border-0">
-          <a href="#u/${p.id}" class="flex items-center gap-3 min-w-0 flex-1">${av(p, 'w-9 h-9 text-xs')}<div class="min-w-0"><p class="text-sm font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${s.level.icon} ${s.points} pts${s.rating ? ` · ★ ${s.rating}` : ''}${pf.shared.length ? ` · ✓ ${pf.shared.length}/${o.skills.length} skills` : ''}</p></div></a>
+          <a href="#u/${p.id}" class="flex items-center gap-3 min-w-0 flex-1">${av(p, 'w-9 h-9 text-xs')}<div class="min-w-0"><p class="text-sm font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${s.level.name} · ${s.points} pts${s.rating ? ` · ★ ${s.rating}` : ''}${pf.shared.length ? ` · ✓ ${pf.shared.length}/${o.skills.length} skills` : ''}</p></div></a>
           <div class="flex items-center gap-1.5 shrink-0">${btns}</div></div>`;
       };
       const reviews = D().reviews.filter(r => r.opportunityId === o.id);
@@ -308,15 +311,15 @@
         <div class="grid lg:grid-cols-3 gap-5">
           <div class="lg:col-span-2 space-y-5">
             <div class="card p-6">
-              <a href="#u/${o.orgId}" class="flex items-center gap-3 mb-4">${av(org, 'w-12 h-12 text-sm')}<div><p class="font-bold">${esc(org ? org.name : '')}</p><p class="text-xs text-slate-500">📍 ${esc(org ? org.location : '')}${org && SGC.statsFor(D(), org.id).rating ? ` · ★ ${SGC.statsFor(D(), org.id).rating}` : ''}</p></div></a>
+              <a href="#u/${o.orgId}" class="flex items-center gap-3 mb-4">${av(org, 'w-12 h-12 text-sm')}<div><p class="font-bold">${esc(org ? org.name : '')}</p><p class="text-xs text-slate-500">${esc(org ? org.location : '')}${org && SGC.statsFor(D(), org.id).rating ? ` · ★ ${SGC.statsFor(D(), org.id).rating}` : ''}</p></div></a>
               <div class="flex flex-wrap gap-1.5 mb-2">${statusChip(o)}${a ? appChip(a) : ''}</div>
               <h1 class="text-2xl font-extrabold mb-3">${esc(o.title)}</h1>
               <p class="text-slate-700 dark:text-slate-300 whitespace-pre-line mb-4">${esc(o.description || '')}</p>
               <div class="grid sm:grid-cols-2 gap-3 text-sm mb-4">
-                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">📅 <b>When</b><br>${esc(SGC.fmtDate(o.startsAt))}</div>
-                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">📍 <b>Where</b><br>${esc(o.location || 'Anywhere')}</div>
-                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">⏱️ <b>How long</b><br>${o.hours} hour${o.hours == 1 ? '' : 's'}</div>
-                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">👥 <b>People needed</b><br>${st.accepted.length} of ${o.spots} filled</div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3"><span class="text-xs text-slate-500 flex items-center gap-1.5">${icon('calendar', 'w-3.5 h-3.5')} When</span><b>${esc(SGC.fmtDate(o.startsAt))}</b></div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3"><span class="text-xs text-slate-500 flex items-center gap-1.5">${icon('pin', 'w-3.5 h-3.5')} Where</span><b>${esc(o.location || 'Anywhere')}</b></div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3"><span class="text-xs text-slate-500 flex items-center gap-1.5">${icon('clock', 'w-3.5 h-3.5')} How long</span><b>${o.hours} hour${o.hours == 1 ? '' : 's'}</b></div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3"><span class="text-xs text-slate-500 flex items-center gap-1.5">${icon('users', 'w-3.5 h-3.5')} People needed</span><b>${st.accepted.length} of ${o.spots} filled</b></div>
               </div>
               <p class="label">Skills needed</p><div class="flex flex-wrap gap-1.5">${skillChips(o.skills, f && f.shared)}</div>
               ${f && f.shared.length ? `<p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-2">✓ You have ${f.shared.length} of ${o.skills.length}</p>` : ''}
@@ -335,7 +338,7 @@
               ${people.map(personLine).join('') || '<p class="text-sm text-slate-500">No one yet.</p>'}
               ${owner && o.status === 'open' ? `<div class="mt-4 space-y-2">
                 ${st.spotsLeft ? `<a href="#people" class="btn btn-ghost btn-sm w-full">Invite volunteers</a>` : ''}
-                ${st.accepted.length ? `<button data-action="complete" data-id="${o.id}" class="btn btn-primary w-full">🏁 Mark job done</button><p class="text-[11px] text-slate-500 text-center">Do this after the job. Volunteers get their points and you can review them.</p>` : ''}
+                ${st.accepted.length ? `<button data-action="complete" data-id="${o.id}" class="btn btn-primary w-full">${icon('check')} Mark job done</button><p class="text-[11px] text-slate-500 text-center">Do this after the job. Volunteers get their points and you can review them.</p>` : ''}
                 ${!st.apps.some(x => x.status === 'completed') ? `<button data-action="delete-opp" data-id="${o.id}" class="btn btn-danger-soft btn-sm w-full">Delete post</button>` : ''}
               </div>` : ''}
             </div>` : ''}
@@ -368,7 +371,7 @@
           <div class="relative flex flex-col sm:flex-row gap-5 sm:items-center">
             ${av(p, 'w-24 h-24 text-2xl')}
             <div class="flex-1 min-w-0">
-              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? '🙋 Volunteer' : '🏢 Organization', vol ? 'orange' : 'violet')}${vol ? chip(`${s.level.icon} ${s.level.name}`, 'amber') : ''}${p.location ? chip('📍 ' + esc(p.location)) : ''}</div>
+              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? 'Volunteer' : 'Organization', vol ? 'orange' : 'violet')}${vol ? chip(s.level.name, 'amber') : ''}${p.location ? chip(esc(p.location)) : ''}</div>
               <h1 class="text-3xl font-extrabold">${esc(p.name)}</h1>
               ${p.about ? `<p class="text-slate-600 dark:text-slate-300 mt-1">${esc(p.about)}</p>` : mine ? '<p class="text-slate-400 mt-1">Add a short about section so people know you.</p>' : ''}
             </div>
@@ -376,14 +379,14 @@
           </div>
           <div class="relative mt-4"><p class="label">${vol ? 'Skills' : 'Skills we usually need'}</p><div class="flex flex-wrap gap-1.5">${skillChips(p.skills) || '<span class="text-sm text-slate-400">None yet</span>'}</div></div>
         </div>
-        ${vol ? statsStrip([[s.points, 'points'], [rank ? '#' + rank : '—', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given'], [s.rating ? '★ ' + s.rating : '—', 'avg rating']])
+        ${vol ? statsStrip([[s.points, 'points'], [rank ? '#' + rank : 'Unranked', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given'], [s.rating ? '★ ' + s.rating : '—', 'avg rating']])
               : statsStrip([[s.done.length, 'jobs done'], [s.helpers, 'volunteers helped'], [s.rating ? '★ ' + s.rating : '—', 'rating from volunteers'], [s.difficulty ? s.difficulty + '/5' : '—', 'job toughness']])}
-        ${vol && mine ? `<div class="card p-4 mt-3 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><b>How your ${s.points} points add up:</b><span>${s.jobs.length} jobs × ${SGC.POINTS.perJob} = ${s.breakdown.jobs}</span><span>${s.hours} h × ${SGC.POINTS.perHour} = ${s.breakdown.hours}</span><span>${s.stars} ⭐ × ${SGC.POINTS.perStar} = ${s.breakdown.stars}</span>${s.level.next ? `<span class="text-orange-600 font-semibold">${s.level.next.min - s.points} to ${s.level.next.icon} ${s.level.next.name}</span>` : ''}</div>` : ''}
+        ${vol && mine ? `<div class="card p-4 mt-3 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><b>How your ${s.points} points add up:</b><span>${s.jobs.length} jobs × ${SGC.POINTS.perJob} = ${s.breakdown.jobs}</span><span>${s.hours} h × ${SGC.POINTS.perHour} = ${s.breakdown.hours}</span><span>${s.stars} stars × ${SGC.POINTS.perStar} = ${s.breakdown.stars}</span>${s.level.next ? `<span class="text-orange-600 font-semibold">${s.level.next.min - s.points} to ${s.level.next.name}</span>` : ''}</div>` : ''}
         <div class="grid lg:grid-cols-2 gap-5 mt-5">
           <div><h2 class="font-bold mb-3">${vol ? 'Volunteer history' : 'Posts'}</h2>
-            <div class="space-y-2">${history.map(o => `<a href="#opp/${o.id}" class="card card-hover p-3 flex items-center gap-3"><span class="text-xl">${o.status === 'done' ? '🏁' : '📌'}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))} · ${o.hours} h${vol && profile(o.orgId) ? ' · ' + esc(profile(o.orgId).name) : ''}</p></div></a>`).join('') || empty(vol ? 'No finished jobs yet.' : 'No posts yet.')}</div>
+            <div class="space-y-2">${history.map(o => `<a href="#opp/${o.id}" class="card card-hover p-3 flex items-center gap-3"><span class="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${o.status === 'done' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10' : 'bg-slate-100 text-slate-500 dark:bg-white/10'}">${icon(o.status === 'done' ? 'check' : 'calendar', 'w-4 h-4')}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))} · ${o.hours} h${vol && profile(o.orgId) ? ' · ' + esc(profile(o.orgId).name) : ''}</p></div></a>`).join('') || empty(vol ? 'No finished jobs yet.' : 'No posts yet.')}</div>
           </div>
-          <div><h2 class="font-bold mb-3">Reviews received ${s.received.length ? `<span class="text-slate-400">${s.received.length}</span>` : ''}</h2>
+          <div data-tour="reviews"><h2 class="font-bold mb-3">Reviews received ${s.received.length ? `<span class="text-slate-400">${s.received.length}</span>` : ''}</h2>
             <div class="card p-5">${s.received.map(reviewCard).join('') || '<p class="text-sm text-slate-500">No reviews yet.</p>'}</div>
             ${s.given.length ? `<h2 class="font-bold mt-5 mb-3">Reviews given <span class="text-slate-400">${s.given.length}</span></h2><div class="card p-5">${s.given.map(reviewCard).join('')}</div>` : ''}
           </div>
@@ -487,6 +490,78 @@
     }
     const closeModal = () => { mount.querySelector('#modal-root').innerHTML = ''; };
 
+
+    // ------------------------------------------------------------ demo tour
+    const TOURS = {
+      volunteer: [
+        { hash: '#browse', sel: '[data-tour="list"]', title: 'Find work', text: 'Jobs that fit your skills and city come first. Green skills are ones you have.' },
+        { hash: '#opp/o-flyer', sel: '[data-action="apply"]', title: 'Apply', text: 'Each job shows when, where, how long and how many people. Try Apply.' },
+        { hash: '#opp/o-newsletter', sel: '[data-action="respond"]', up: '.card', title: 'Get invited', text: 'Organizations can invite you too. Accept or decline.' },
+        { hash: '#mine', sel: '#view .card', title: 'My jobs', text: 'Your points, upcoming jobs and history.' },
+        { hash: '#leaders', sel: '[data-tour="rules"]', title: 'Points and leaderboard', text: 'Points come from finished jobs, hours and stars. Filter the board by skill or city.' },
+        { hash: '#me', sel: '[data-tour="reviews"]', title: 'Reviews', text: 'After every job, both sides rate each other.' }
+      ],
+      organization: [
+        { hash: '#mine', sel: '[data-tour="todo"]', title: 'Your posts', text: 'Everything waiting on you is at the top.' },
+        { hash: '#opp/o-flyer', sel: '[data-action="respond"]', up: '.card', title: 'Pick your people', text: 'Accept applicants until your spots are full.' },
+        { hash: '#opp/o-walk', sel: '[data-action="complete"]', title: 'Mark it done', text: 'After the job, mark it done. Volunteers get their points, then you review them.' },
+        { hash: '#people', sel: '#view .space-y-3, #view .grid', title: 'Find volunteers', text: 'Search by skill and city, then invite people to a job.' },
+        { hash: '#post', sel: '#view form', title: 'Post a job', text: 'Skills, date and time, place, and how many people you need.' },
+        { hash: '#leaders', sel: '[data-tour="rules"]', title: 'Leaderboard', text: 'Volunteers earn points. Organizations are ranked by their reviews.' }
+      ]
+    };
+    const TOUR_KEY = 'sg_tour';
+    let tour = null, tourShown = -1;
+    try { tour = JSON.parse(sessionStorage.getItem(TOUR_KEY) || 'null'); } catch (e) { tour = null; }
+    const saveTour = () => { try { tour ? sessionStorage.setItem(TOUR_KEY, JSON.stringify(tour)) : sessionStorage.removeItem(TOUR_KEY); } catch (e) {} };
+    function startTour() { tour = { role: me().role, i: 0 }; tourShown = -1; saveTour(); go(TOURS[tour.role][0].hash); }
+    function endTour() { tour = null; saveTour(); mount.querySelector('#tour').innerHTML = ''; view.style.paddingBottom = ''; view.querySelectorAll('.tour-hl').forEach(el => el.classList.remove('tour-hl', 'ring-4', 'ring-orange-400', 'ring-offset-4', 'ring-offset-cream', 'dark:ring-offset-ink')); }
+    function tourStep(d) {
+      const steps = TOURS[tour.role];
+      tour.i += d; saveTour();
+      if (tour.i >= steps.length) { tour.i = steps.length; saveTour(); renderTour(); return; }
+      tourShown = -1; go(steps[tour.i].hash);
+    }
+    function renderTour() {
+      const box = mount.querySelector('#tour');
+      const active = isDemo && tour && tour.role === me().role;
+      view.style.paddingBottom = active ? '18rem' : '';
+      if (!active) { if (box) box.innerHTML = ''; return; }
+      const steps = TOURS[tour.role], n = steps.length;
+      if (tour.i >= n) {
+        box.innerHTML = `<div class="card p-5 shadow-2xl">
+          <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-1">Tour done</p>
+          <p class="font-bold mb-1">That's the whole ${tour.role === 'volunteer' ? 'volunteer' : 'organization'} side.</p>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">Keep clicking around, try the other side, or make a real account.</p>
+          <div class="flex flex-wrap gap-2">
+            <button data-action="demo-as" data-role="${tour.role === 'volunteer' ? 'organization' : 'volunteer'}" class="btn btn-primary btn-sm">Try the ${tour.role === 'volunteer' ? 'organization' : 'volunteer'} side</button>
+            <a href="login?mode=signup" class="btn btn-ghost btn-sm">Sign up</a>
+            <button data-action="tour-end" class="btn btn-ghost btn-sm ml-auto">Close</button>
+          </div></div>`;
+        return;
+      }
+      const st = steps[tour.i];
+      box.innerHTML = `<div class="card p-5 shadow-2xl">
+        <div class="flex items-center gap-2 mb-2">
+          <div class="flex gap-1">${steps.map((_, k) => `<span class="h-1.5 rounded-full ${k === tour.i ? 'w-6 brand-grad' : 'w-1.5 bg-slate-300 dark:bg-white/20'}"></span>`).join('')}</div>
+          <span class="text-[11px] text-slate-400 ml-auto">${tour.i + 1} of ${n}</span>
+        </div>
+        <p class="font-bold">${st.title}</p>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">${st.text}</p>
+        <div class="flex items-center gap-2">
+          <button data-action="tour-end" class="text-xs font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">Skip tour</button>
+          <span class="flex-1"></span>
+          ${tour.i ? '<button data-action="tour-prev" class="btn btn-ghost btn-sm">Back</button>' : ''}
+          <button data-action="tour-next" class="btn btn-primary btn-sm">${tour.i === n - 1 ? 'Finish' : 'Next'}</button>
+        </div></div>`;
+      if (location.hash !== st.hash && !(st.hash === '#me' && route.name === 'u' && route.args[0] === me().id)) return;
+      let el = view.querySelector(st.sel);
+      if (el && st.up && el.closest(st.up)) el = el.closest(st.up);
+      if (!el) return;
+      el.classList.add('tour-hl', 'ring-4', 'ring-orange-400', 'ring-offset-4', 'ring-offset-cream', 'dark:ring-offset-ink');
+      if (tourShown !== tour.i) { tourShown = tour.i; el.style.scrollMarginTop = '96px'; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: window.innerWidth < 768 ? 'start' : 'center' }), 60); }
+    }
+
     // ------------------------------------------------------------ router
     function parse() {
       const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -509,6 +584,7 @@
       else if (r === 'post') renderPost();
       else if (r === 'review') renderReview(a[0], a[1]);
       else { location.replace('#' + (isOrg() ? 'mine' : 'browse')); return; }
+      renderTour();
     }
     const FORM_ROUTES = ['edit', 'post', 'review'];
     store.subscribe(() => {
@@ -534,7 +610,11 @@
       const act = t.dataset.action, id = t.dataset.id;
       if (act === 'close-modal') { if (e.target === t || t.tagName === 'BUTTON' || !e.target.closest('[data-modal]')) closeModal(); return; }
       if (act === 'menu') { menu.classList.toggle('hidden'); return; }
-      if (act === 'demo-as') { store.useAccount(t.dataset.role); history.replaceState(null, '', location.pathname + '?as=' + t.dataset.role + (t.dataset.role === 'organization' ? '#mine' : '#browse')); render(); SG.toast(`You're now ${me().name}`); return; }
+      if (act === 'demo-as') { store.useAccount(t.dataset.role); history.replaceState(null, '', location.pathname + '?as=' + t.dataset.role + (t.dataset.role === 'organization' ? '#mine' : '#browse')); if (tour) startTour(); else render(); SG.toast(`You're now ${me().name}`); return; }
+      if (act === 'tour-start') { startTour(); return; }
+      if (act === 'tour-next') { tourStep(1); return; }
+      if (act === 'tour-prev') { tourStep(-1); return; }
+      if (act === 'tour-end') { endTour(); return; }
       if (act === 'demo-reset') { store.reset(); render(); SG.toast('Demo reset'); return; }
       if (act === 'sign-out') { await busy(t, onSignOut); return; }
       if (act === 'retry') { await busy(t, () => store.init()); render(); return; }
@@ -542,8 +622,8 @@
       if (act === 'board') { ui.board = t.dataset.board; render(); return; }
       if (act === 'apply') return busy(t, () => store.apply(id), 'Applied! They\'ll let you know.');
       if (act === 'withdraw') return busy(t, () => store.withdraw(id), 'Withdrawn');
-      if (act === 'respond') return busy(t, async () => { await store.respond(id, t.dataset.accept === '1'); if (t.dataset.accept === '1') SG.confetti(); }, t.dataset.accept === '1' ? 'Accepted! 🎉' : 'Declined');
-      if (act === 'complete') return busy(t, async () => { await store.complete(id); SG.confetti(); }, 'Marked done. Points awarded! Now leave a review.');
+      if (act === 'respond') return busy(t, async () => { await store.respond(id, t.dataset.accept === '1'); }, t.dataset.accept === '1' ? 'Accepted' : 'Declined');
+      if (act === 'complete') return busy(t, async () => { await store.complete(id); }, 'Marked done. Points awarded! Now leave a review.');
       if (act === 'delete-opp') { if (!confirm('Delete this post?')) return; return busy(t, async () => { await store.deleteOpportunity(id); go('#mine'); }, 'Post deleted'); }
       if (act === 'invite-open') { openInviteModal(id); return; }
       if (act === 'invite') return busy(t, async () => { await store.invite(t.dataset.opp, id); closeModal(); }, 'Invite sent!');
@@ -599,9 +679,8 @@
       if (form.id === 'review-form') {
         return busy(btn, async () => {
           await store.review({ opportunityId: form.dataset.opp, toId: form.dataset.to, rating: Number(fd.get('rating')), difficulty: Number(fd.get('difficulty')), skillMatch: Number(fd.get('skillMatch')), comment: String(fd.get('comment') || '').trim() });
-          SG.confetti();
           go('#opp/' + form.dataset.opp);
-        }, 'Thanks for your review! 🍁');
+        }, 'Review posted. Thanks!');
       }
       if (form.id === 'comment-form') {
         const body = String(fd.get('body')).trim(); if (!body) return;
@@ -610,7 +689,7 @@
     });
 
     render();
-    return { render };
+    return { render, startTour };
   }
 
   window.SGViews = { createApp };

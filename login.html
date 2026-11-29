@@ -23,12 +23,12 @@
         <h2 class="text-4xl font-extrabold leading-tight mb-4">Your skills can change someone's week.</h2>
         <p class="text-white/85 mb-8">Volunteers find work that fits their skills. Organizations find the right people. Everyone earns thanks.</p>
         <div class="space-y-3 text-sm">
-          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🎯</span> Matched by your skills and city</p>
-          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🏆</span> Earn points and climb the leaderboard</p>
-          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">⭐</span> Reviews both ways, so everyone stays great</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z"/><circle cx="12" cy="10" r="3"/></svg></span> Matched by your skills and city</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg></span> Earn points and climb the leaderboard</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></span> Reviews both ways</p>
         </div>
       </div>
-      <p class="relative text-xs text-white/70">“Don't just say thanks, give something back.”</p>
+      <span></span>
     </aside>
 
     <!-- Right: form -->
@@ -56,10 +56,10 @@
               <div class="grid grid-cols-2 gap-2">
                 <label class="cursor-pointer"><input type="radio" name="role" value="volunteer" class="peer sr-only" checked>
                   <span class="block rounded-2xl border-2 border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-orange-400 peer-checked:bg-orange-50 dark:peer-checked:bg-orange-500/10">
-                    <span class="text-2xl">🙋</span><span class="block text-sm font-bold mt-1">Volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">I want to help</span></span></label>
+                    <span class="text-orange-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8a8 8 0 008 8h2a8 8 0 008-8v-2a2 2 0 00-4 0"/></svg></span><span class="block text-sm font-bold mt-1">Volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">I want to help</span></span></label>
                 <label class="cursor-pointer"><input type="radio" name="role" value="organization" class="peer sr-only">
                   <span class="block rounded-2xl border-2 border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-violet-400 peer-checked:bg-violet-50 dark:peer-checked:bg-violet-500/10">
-                    <span class="text-2xl">🏢</span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">I need volunteers</span></span></label>
+                    <span class="text-violet-500"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">I need volunteers</span></span></label>
               </div>
               <div><label class="label" for="name" id="name-label">Your name</label><input id="name" name="name" maxlength="60" class="input" placeholder="Alex Rivera" autocomplete="name"></div>
               <div><label class="label" for="city">City</label><input id="city" name="city" maxlength="60" class="input" placeholder="e.g. Calgary"></div>
