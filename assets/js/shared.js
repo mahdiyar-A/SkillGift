@@ -22,77 +22,6 @@
   };
   const MINUTE_OPTIONS = [15, 30, 60];
 
-  // ---- Deterministic matching engine (no AI APIs) ----
-  const SYNONYMS = {
-    flyer: ['poster', 'brochure', 'graphic', 'leaflet', 'canva', 'banner'],
-    poster: ['flyer', 'graphic', 'banner', 'design'],
-    translate: ['translation', 'spanish', 'french', 'bilingual', 'language', 'sign'],
-    translation: ['translate', 'spanish', 'french', 'bilingual', 'language'],
-    spanish: ['translate', 'translation', 'bilingual'],
-    french: ['translate', 'translation', 'bilingual'],
-    math: ['algebra', 'geometry', 'calculus', 'homework', 'tutor', 'tutoring'],
-    algebra: ['math', 'tutoring', 'homework'],
-    write: ['writing', 'proofread', 'newsletter', 'essay', 'grant', 'copy', 'edit'],
-    writing: ['write', 'proofread', 'newsletter', 'grant', 'edit'],
-    proofread: ['edit', 'writing', 'newsletter', 'grammar'],
-    newsletter: ['writing', 'proofread', 'email', 'update'],
-    tech: ['website', 'web', 'html', 'computer', 'tablet', 'wifi', 'setup', 'spreadsheet'],
-    website: ['web', 'html', 'tech', 'site', 'page'],
-    shelter: ['animal', 'pet', 'dog', 'cat', 'adoption', 'rescue'],
-    animal: ['shelter', 'pet', 'dog', 'cat', 'adoption'],
-    food: ['pantry', 'bank', 'meal', 'hunger', 'donation'],
-    pantry: ['food', 'bank', 'sign', 'donation']
-  };
-  const STOP_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'with', 'need', 'needs', 'help', 'our', 'we', 'my', 'is', 'are', 'that', 'this', 'can', 'will', 'small', 'local', 'some', 'from', 'into', 'your']);
-
-  function tokenize(text) {
-    return String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-      .filter(w => w.length > 2 && !STOP_WORDS.has(w));
-  }
-  function expandTokens(tokens) {
-    const set = new Set(tokens);
-    tokens.forEach(t => (SYNONYMS[t] || []).forEach(s => set.add(s)));
-    return set;
-  }
-
-  /** Returns the top 3 available gifts for a request, with score, breakdown and a plain-English reason. */
-  function computeMatches(req, gifts, excludeUserId) {
-    const reqTokens = tokenize(req.description);
-    const reqExpanded = expandTokens(reqTokens);
-    return gifts
-      .filter(g => g.status === 'available' && (!excludeUserId || g.userId !== excludeUserId))
-      .map(gift => {
-        let catPts = 0;
-        const reasons = [];
-        if (gift.category === req.category) { catPts = 50; reasons.push(`matches ${req.category}`); }
-        else if (gift.category === 'Other' || req.category === 'Other') { catPts = 15; reasons.push(`offers flexible ${gift.category} support`); }
-        else reasons.push(`brings ${gift.category} skills`);
-
-        const giftTokens = tokenize(gift.description);
-        const giftExpanded = expandTokens(giftTokens);
-        const direct = [], syn = [];
-        reqTokens.forEach(rt => {
-          if (giftTokens.includes(rt)) { if (!direct.includes(rt)) direct.push(rt); }
-          else if (giftExpanded.has(rt) && !syn.includes(rt)) syn.push(rt);
-        });
-        giftTokens.forEach(gt => {
-          if (reqExpanded.has(gt) && !direct.includes(gt) && !syn.includes(gt)) syn.push(gt);
-        });
-        const kwPts = Math.min(30, (direct.length * 2 + syn.length) * 8);
-        const hits = [...direct, ...syn].slice(0, 2);
-        if (hits.length) reasons.push(`overlaps on ${hits.map(w => `'${w}'`).join(' & ')}`);
-
-        let timePts;
-        if (Number(gift.minutes) >= Number(req.minutes)) { timePts = 20; reasons.push(`fits the ${req.minutes}-min window`); }
-        else { timePts = 10; reasons.push(`offers ${gift.minutes} mins to get started`); }
-
-        const score = Math.min(100, Math.max(15, catPts + kwPts + timePts));
-        return { gift, score, breakdown: { catPts, kwPts, timePts }, reason: `${gift.giverName} ${reasons.join(', ')}.` };
-      })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-  }
-
   function impactStats(thanks) {
     const minutes = thanks.reduce((s, t) => s + (Number(t.minutes) || 30), 0);
     return {
@@ -286,7 +215,7 @@
 
   window.SG = {
     CONFIG, CATEGORIES, CATEGORY_META, MINUTE_OPTIONS,
-    computeMatches, impactStats, formatHours, tokenize,
+    impactStats, formatHours,
     esc, initials, avatar, timeAgo, categoryChip, toast, confetti, copyText,
     toggleTheme, wireThemeButtons, sb, friendlyError,
     icon, brand, themeButton, revealOnScroll, countUp
