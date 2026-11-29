@@ -19,7 +19,7 @@
     const ACTIVE_KEY = 'sg_app_profile_' + user.id;
     let activeId = null;
     try { activeId = localStorage.getItem(ACTIVE_KEY); } catch (e) {}
-    const mine = () => db.profiles.filter(p => p.userId === user.id).sort((a, b) => (a.role === 'volunteer' ? -1 : 1));
+    const mine = () => db.profiles.filter(p => (p.userId || p.id) === user.id).sort((a, b) => (a.role === 'volunteer' ? -1 : 1));
     const pid = () => { const m = store.me; if (!m) throw new Error('Your profile is still loading.'); return m.id; };
 
     async function refresh() {
