@@ -40,6 +40,8 @@ Every finished job counts toward a public leaderboard, so the people who show up
 - **Volunteers in Canada**, from high school students to working professionals, who have a skill to give.
 - **Nonprofits, charities and community groups** in Canada that need a hand and can't hire for it.
 
+SkillGift is free for both sides. There are no fees, no paid tiers and no ads. It exists so that a nonprofit's small jobs get done and the people who do them get credit for it.
+
 One email can hold a volunteer profile and an organization profile, so someone who runs a club and also volunteers can switch between the two from the account menu.
 
 ## Screens
@@ -53,6 +55,27 @@ One email can hold a volunteer profile and an organization profile, so someone w
     <td colspan="2"><img src="docs/screens/leaderboard.png" alt="Leaderboard" /><br /><sub><b>Leaderboard.</b> Filter by skill, province and city. Updates live when a job is marked done.</sub></td>
   </tr>
 </table>
+
+## What you can do
+
+**As a volunteer**
+- Build a profile with your skills, city and a short bio, and add a photo
+- See open jobs with the ones that fit your skills and city first
+- Filter jobs by skill, province and city, or show only jobs that use your skills
+- Apply in one click, and withdraw if your plans change
+- Accept or decline invites from organizations that found your profile
+- Keep track of upcoming jobs and everything you've finished in **My jobs**
+- Rate the organization after each job and read what they said about you
+- Earn points and levels, and see where you rank in your province, your city or all of Canada
+
+**As a nonprofit or community group**
+- Post a job in a minute: what it is, the skills it needs, when, where, how long and how many people
+- See everyone who applied and accept people until your spots are full
+- Search volunteers by skill and city, and invite them straight to a job
+- See what's waiting on you first: new applicants, invites, jobs to wrap up
+- Mark a job done so your volunteers get their points
+- Thank each volunteer with a rating and a note that stays on their profile
+- Build a reputation: your rating and jobs completed show on every job you post
 
 ## Features
 
