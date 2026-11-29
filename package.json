@@ -1,0 +1,13 @@
+{
+  "name": "skillgift",
+  "private": true,
+  "description": "SkillGift: AI-matched skill gifts from students to nonprofits.",
+  "scripts": {
+    "css": "tailwindcss -c tailwind.config.js -i assets/css/src.css -o assets/css/styles.css --minify",
+    "css:watch": "tailwindcss -c tailwind.config.js -i assets/css/src.css -o assets/css/styles.css --watch",
+    "dev": "npx serve ."
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
