@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SkillGift · My space</title>
-  <meta name="description" content="Skill gifts from students to nonprofits, matched by open rules you can check." />
+  <title>SkillGift · My account</title>
+  <meta name="description" content="Your SkillGift account: volunteer jobs, posts, points and reviews." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,25 +12,25 @@
   <link rel="stylesheet" href="assets/css/styles.css" />
   <script src="assets/vendor/supabase.min.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/match.js"></script>
+  <script src="assets/js/core.js"></script>
   <script src="assets/js/store-live.js"></script>
   <script src="assets/js/views.js"></script>
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="app" class="min-h-screen flex flex-col">
     <div class="flex-1 flex items-center justify-center p-8">
-      <div class="flex items-center gap-3 text-slate-500"><span class="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></span> Loading your space…</div>
+      <div class="flex items-center gap-3 text-slate-500"><span class="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></span> Loading your account…</div>
     </div>
   </div>
   <script>
     (async function () {
       'use strict';
       const client = SG.sb();
-      if (!client) { location.replace('login.html'); return; }
+      if (!client) { location.replace('login'); return; }
 
       const { data } = await client.auth.getSession();
       const session = data && data.session;
-      if (!session) { location.replace('login.html?next=app'); return; }
+      if (!session) { location.replace('login?next=app'); return; }
 
       const store = SGLive.createLiveStore(client, session.user);
       let signingOut = false;
@@ -43,19 +43,19 @@
           Object.keys(localStorage).filter(k => k.startsWith('sb-') || k.startsWith('sg_app')).forEach(k => localStorage.removeItem(k));
           sessionStorage.clear();
         } catch (e) {}
-        location.replace('index.html?signedout=1');
+        location.replace('/?signedout=1');
       }
 
       client.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT' && !signingOut) location.replace('login.html');
+        if (event === 'SIGNED_OUT' && !signingOut) location.replace('login');
       });
 
       const app = SGViews.createApp({ store, mount: document.getElementById('app'), onSignOut: signOut });
       await store.init();
-      if (store.status === 'live' && (!store.me.age || !store.me.hasProfileRow)) app.openProfileModal(true);
+      app.render();
       if (sessionStorage.getItem('sg_welcome')) {
         sessionStorage.removeItem('sg_welcome');
-        SG.toast(`Welcome, ${store.me.name}! 🎁`, 'success');
+        if (store.me) { SG.toast(`Welcome, ${store.me.name}! Set up your profile first.`, 'success'); location.hash = '#edit'; }
       }
     })();
   </script>

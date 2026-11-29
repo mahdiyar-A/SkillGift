@@ -1,147 +1,104 @@
-/* LiveStore: the signed-in app's data layer, backed by Supabase.
-   Writes that touch other people's rows (accept / undo / complete a match)
-   go through database functions that check ownership on the server. */
+/* SkillGift live store: Supabase (Auth, Postgres with RLS, Realtime, Storage).
+   Same interface as the demo store, so the same screens work for both. */
 (function () {
   'use strict';
 
-  const mapGift = r => ({ id: r.id, userId: r.user_id || null, giverName: r.giver_name, age: r.age, category: r.category, description: r.description, minutes: r.minutes, status: r.status, createdAt: r.created_at });
-  const mapRequest = r => ({ id: r.id, userId: r.user_id || null, requesterName: r.requester_name, isNonprofit: !!r.is_nonprofit, category: r.category, description: r.description, minutes: r.minutes, status: r.status, createdAt: r.created_at });
-  const mapMatch = r => ({ id: r.id, giftId: r.gift_id, requestId: r.request_id, giverId: r.giver_id || null, requesterId: r.requester_id || null, score: r.score, reason: r.reason, status: r.status || 'accepted', createdAt: r.created_at });
-  const mapThanks = r => ({ id: r.id, matchId: r.match_id, giverId: r.giver_id || null, requesterId: r.requester_id || null, giverName: r.giver_name, requesterName: r.requester_name, isNonprofit: !!r.is_nonprofit, skill: r.skill, note: r.note, minutes: r.minutes, createdAt: r.created_at });
-  const mapProfile = (p, user) => ({
-    id: user.id,
-    email: user.email,
-    name: (p && p.display_name) || (user.user_metadata && user.user_metadata.display_name) || (user.email || 'Member').split('@')[0],
-    age: p ? p.age : null,
-    role: (p && p.role) || 'volunteer',
-    orgName: (p && p.org_name) || '',
-    isNonprofit: !!(p && p.is_nonprofit),
-    hasProfileRow: !!p
-  });
-
-  function must(res) {
-    if (res.error) throw new Error(SG.friendlyError(res.error));
-    return res.data;
-  }
+  const mapProfile = r => ({ id: r.id, role: r.role, name: r.display_name, location: r.location || '', about: r.about || '', skills: r.skills || [], avatarUrl: r.avatar_url || '', createdAt: r.created_at });
+  const mapOpp = r => ({ id: r.id, orgId: r.org_id, title: r.title, description: r.description, skills: r.skills || [], location: r.location, startsAt: r.starts_at, hours: Number(r.hours), spots: r.spots, status: r.status, createdAt: r.created_at });
+  const mapApp = r => ({ id: r.id, opportunityId: r.opportunity_id, volunteerId: r.volunteer_id, kind: r.kind, status: r.status, createdAt: r.created_at });
+  const mapRev = r => ({ id: r.id, opportunityId: r.opportunity_id, fromId: r.from_id, toId: r.to_id, rating: r.rating, difficulty: r.difficulty, skillMatch: r.skill_match, comment: r.comment, createdAt: r.created_at });
+  const mapCom = r => ({ id: r.id, opportunityId: r.opportunity_id, authorId: r.author_id, body: r.body, createdAt: r.created_at });
 
   function createLiveStore(client, user) {
-    const listeners = new Set();
-    let channel = null;
-    let refetchTimer = null;
+    let db = { profiles: [], opportunities: [], applications: [], reviews: [], comments: [] };
+    const subs = new Set();
+    const emit = () => subs.forEach(cb => cb());
+    const check = res => { if (res.error) throw res.error; return res.data; };
+    let timer = null;
+
+    async function refresh() {
+      const [p, o, a, r, c] = await Promise.all([
+        client.from('profiles').select('*'),
+        client.from('opportunities').select('*').order('starts_at', { ascending: true }),
+        client.from('applications').select('*'),
+        client.from('reviews').select('*').order('created_at', { ascending: false }),
+        client.from('comments').select('*').order('created_at', { ascending: true })
+      ]);
+      db = {
+        profiles: check(p).map(mapProfile),
+        opportunities: check(o).map(mapOpp),
+        applications: check(a).map(mapApp),
+        reviews: check(r).map(mapRev),
+        comments: check(c).map(mapCom)
+      };
+      store.status = 'live';
+      emit();
+    }
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 250); };
+    async function after(promise) { const out = check(await promise); await refresh(); return out; }
 
     const store = {
       mode: 'live',
-      me: mapProfile(null, user),
-      data: { gifts: [], requests: [], matches: [], thanks: [] },
-      status: 'connecting', // connecting | live | error
-      lastError: null,
-
-      onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); },
-      emit() { listeners.forEach(cb => { try { cb(store); } catch (e) { console.error(e); } }); },
-
-      async loadProfile() {
-        const p = must(await client.from('profiles').select('*').eq('id', user.id).maybeSingle());
-        store.me = mapProfile(p, user);
-        return store.me;
-      },
-
-      async refresh() {
-        try {
-          const [g, r, m, t] = await Promise.all([
-            client.from('gifts').select('*').order('created_at', { ascending: false }),
-            client.from('requests').select('*').order('created_at', { ascending: false }),
-            client.from('matches').select('*').order('created_at', { ascending: false }),
-            client.from('thanks').select('*').order('created_at', { ascending: false })
-          ]);
-          store.data = {
-            gifts: must(g).map(mapGift),
-            requests: must(r).map(mapRequest),
-            matches: must(m).map(mapMatch),
-            thanks: must(t).map(mapThanks)
-          };
-          store.status = 'live';
-          store.lastError = null;
-        } catch (e) {
-          store.status = 'error';
-          store.lastError = e.message;
-        }
-        store.emit();
-      },
-
-      scheduleRefresh() {
-        clearTimeout(refetchTimer);
-        refetchTimer = setTimeout(() => store.refresh(), 250);
-      },
-
-      subscribe() {
-        if (channel) client.removeChannel(channel);
-        channel = client.channel('skillgift-live');
-        ['gifts', 'requests', 'matches', 'thanks'].forEach(table => {
-          channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => store.scheduleRefresh());
-        });
-        channel.subscribe();
-      },
-
+      status: 'loading',
+      userId: user.id,
+      get me() { return db.profiles.find(p => p.id === user.id) || null; },
+      data: () => db,
+      subscribe(cb) { subs.add(cb); return () => subs.delete(cb); },
       async init() {
-        await store.loadProfile();
-        await store.refresh();
-        store.subscribe();
+        try { await refresh(); }
+        catch (e) { store.status = 'error'; store.error = e; emit(); return; }
+        if (!store.me) {
+          // Profile row missing (e.g. account made before the database setup): create it.
+          const m = user.user_metadata || {};
+          await client.from('profiles').upsert({ id: user.id, display_name: m.display_name || (user.email || 'me').split('@')[0], role: m.role === 'organization' ? 'organization' : 'volunteer', location: m.location || '' });
+          await refresh();
+        }
+        client.channel('skillgift-v2')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'opportunities' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, soon)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, soon)
+          .subscribe();
       },
+      refresh,
 
-      // ---- profile ----
-      async saveProfile({ name, age, role, orgName, isNonprofit }) {
-        const row = { id: user.id, display_name: name, age, role, org_name: orgName || null, is_nonprofit: !!isNonprofit };
-        must(await client.from('profiles').upsert(row).select().single());
-        await store.loadProfile();
-        store.emit();
+      saveProfile(patch) {
+        const row = {};
+        if ('name' in patch) row.display_name = patch.name;
+        if ('location' in patch) row.location = patch.location;
+        if ('about' in patch) row.about = patch.about;
+        if ('skills' in patch) row.skills = patch.skills;
+        if ('avatarUrl' in patch) row.avatar_url = patch.avatarUrl;
+        return after(client.from('profiles').update(row).eq('id', user.id).select());
       },
-
-      // ---- writes ----
-      async addGift({ category, description, minutes }) {
-        // Owner, name and age are stamped by the database from your profile.
-        const row = must(await client.from('gifts').insert([{ giver_name: store.me.name, age: store.me.age || 13, category, description, minutes }]).select().single());
-        await store.refresh();
-        return mapGift(row);
+      async uploadAvatar(file) {
+        const dataUrl = await SG.resizeImage(file, 256);
+        const blob = await (await fetch(dataUrl)).blob();
+        const path = `${user.id}/avatar-${Date.now()}.jpg`;
+        check(await client.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: true }));
+        const url = client.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+        await store.saveProfile({ avatarUrl: url });
+        return url;
       },
-      async addRequest({ requesterName, isNonprofit, category, description, minutes }) {
-        const row = must(await client.from('requests').insert([{ requester_name: requesterName, is_nonprofit: isNonprofit, category, description, minutes }]).select().single());
-        await store.refresh();
-        return mapRequest(row);
+      createOpportunity(o) {
+        return after(client.from('opportunities').insert({ org_id: user.id, title: o.title, description: o.description, skills: o.skills, location: o.location, starts_at: o.startsAt, hours: o.hours, spots: o.spots }).select());
       },
-      async deleteGift(id) {
-        const rows = must(await client.from('gifts').delete().eq('id', id).select());
-        if (!rows || !rows.length) throw new Error('Only gifts you posted that are still available can be removed.');
-        await store.refresh();
+      async deleteOpportunity(id) {
+        const rows = await after(client.from('opportunities').delete().eq('id', id).select());
+        if (!rows || !rows.length) throw new Error('Could not delete this opportunity.');
       },
-      async deleteRequest(id) {
-        const rows = must(await client.from('requests').delete().eq('id', id).select());
-        if (!rows || !rows.length) throw new Error('Only requests you posted that are still open can be removed.');
-        await store.refresh();
+      apply(oid) { return after(client.from('applications').insert({ opportunity_id: oid, volunteer_id: user.id, kind: 'applied' }).select()); },
+      invite(oid, vid) { return after(client.from('applications').insert({ opportunity_id: oid, volunteer_id: vid, kind: 'invited' }).select()); },
+      withdraw(aid) { return after(client.from('applications').delete().eq('id', aid).select()); },
+      respond(aid, accept) { return after(client.rpc('respond_application', { p_app: aid, p_accept: !!accept })); },
+      complete(oid) { return after(client.rpc('complete_opportunity', { p_opp: oid })); },
+      review(r) {
+        return after(client.from('reviews').insert({ opportunity_id: r.opportunityId, from_id: user.id, to_id: r.toId, rating: r.rating, difficulty: r.difficulty || null, skill_match: r.skillMatch || null, comment: r.comment || '' }).select());
       },
-      async acceptMatch(requestId, giftId, score, reason) {
-        const row = must(await client.rpc('accept_match', { p_request: requestId, p_gift: giftId, p_score: score, p_reason: reason }));
-        await store.refresh();
-        return mapMatch(Array.isArray(row) ? row[0] : row);
-      },
-      async undoMatch(matchId) {
-        must(await client.rpc('undo_match', { p_match: matchId }));
-        await store.refresh();
-      },
-      async completeMatch(matchId, note) {
-        const row = must(await client.rpc('complete_match', { p_match: matchId, p_note: note }));
-        await store.refresh();
-        return mapThanks(Array.isArray(row) ? row[0] : row);
-      },
-
-      // ---- permissions (mirrors the database rules) ----
-      canManageRequest(req) { return !req.userId || req.userId === store.me.id; },
-      canManageMatch(match) { return match.requesterId === store.me.id; },
-      isMine(row) { return row.userId === store.me.id; },
-
-      async signOut() {
-        try { if (channel) await client.removeChannel(channel); } catch (e) {}
-        await client.auth.signOut();
-      }
+      comment(oid, body) { return after(client.from('comments').insert({ opportunity_id: oid, author_id: user.id, body }).select()); },
+      deleteComment(cid) { return after(client.from('comments').delete().eq('id', cid).select()); },
+      async signOut() { try { await client.removeAllChannels(); } catch (e) {} await client.auth.signOut(); }
     };
     return store;
   }

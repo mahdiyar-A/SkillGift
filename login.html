@@ -20,12 +20,12 @@
       <div class="blob w-80 h-80 bg-fuchsia-400 bottom-0 right-0 animate-blob" style="animation-delay:-6s"></div>
       <div class="relative" id="brand-light"></div>
       <div class="relative max-w-md">
-        <h2 class="text-4xl font-extrabold leading-tight mb-4">Thirty minutes of your skill can change a nonprofit's week.</h2>
-        <p class="text-white/85 mb-8">Your account keeps your gifts, requests, matches and certificate in one place, synced across your devices.</p>
+        <h2 class="text-4xl font-extrabold leading-tight mb-4">Your skills can change someone's week.</h2>
+        <p class="text-white/85 mb-8">Volunteers find work that fits their skills. Organizations find the right people. Everyone earns thanks.</p>
         <div class="space-y-3 text-sm">
-          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">⚖️</span> Fair matching that shows its math. No AI</p>
-          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🛡️</span> Ages 13+, no contact info shared, ever</p>
-          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">📜</span> Printable Certificate of Kindness</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🎯</span> Matched by your skills and city. No AI</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🏆</span> Earn points and climb the leaderboard</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">⭐</span> Reviews both ways, so everyone stays great</p>
         </div>
       </div>
       <p class="relative text-xs text-white/70">“Don't just say thanks, give something back.”</p>
@@ -35,7 +35,7 @@
     <main class="flex flex-col p-6 sm:p-10">
       <div class="flex items-center justify-between">
         <span id="brand" class="lg:invisible"></span>
-        <div class="flex items-center gap-2"><a href="demo.html" class="btn btn-ghost btn-sm">Try the demo</a><span id="theme-slot"></span></div>
+        <div class="flex items-center gap-2"><a href="demo" class="btn btn-ghost btn-sm">Try the demo</a><span id="theme-slot"></span></div>
       </div>
 
       <div class="flex-1 flex items-center justify-center py-10">
@@ -52,32 +52,27 @@
 
           <form id="auth-form" class="space-y-4" novalidate>
             <div class="signup-only space-y-4">
+              <p class="text-sm font-semibold">I am signing up as…</p>
               <div class="grid grid-cols-2 gap-2">
                 <label class="cursor-pointer"><input type="radio" name="role" value="volunteer" class="peer sr-only" checked>
-                  <span class="block rounded-2xl border border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-orange-400 peer-checked:bg-orange-50 dark:peer-checked:bg-orange-500/10">
-                    <span class="text-xl">🙋</span><span class="block text-sm font-bold mt-1">Volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">I want to give a skill</span></span></label>
+                  <span class="block rounded-2xl border-2 border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-orange-400 peer-checked:bg-orange-50 dark:peer-checked:bg-orange-500/10">
+                    <span class="text-2xl">🙋</span><span class="block text-sm font-bold mt-1">Volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">I want to help</span></span></label>
                 <label class="cursor-pointer"><input type="radio" name="role" value="organization" class="peer sr-only">
-                  <span class="block rounded-2xl border border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-emerald-400 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-500/10">
-                    <span class="text-xl">🏠</span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">We need a hand</span></span></label>
+                  <span class="block rounded-2xl border-2 border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-violet-400 peer-checked:bg-violet-50 dark:peer-checked:bg-violet-500/10">
+                    <span class="text-2xl">🏢</span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">I need volunteers</span></span></label>
               </div>
-              <div class="grid grid-cols-3 gap-3">
-                <div class="col-span-2"><label class="label" for="name">Display name</label><input id="name" name="name" maxlength="40" class="input" placeholder="Alex Rivera" autocomplete="name"></div>
-                <div><label class="label" for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" class="input" placeholder="16"></div>
-              </div>
-              <div id="org-fields" class="hidden space-y-3">
-                <div><label class="label" for="org">Organization name</label><input id="org" name="org" maxlength="60" class="input" placeholder="Riverdale Animal Shelter"></div>
-                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="nonprofit" class="accent-emerald-600 w-4 h-4" checked> We are a registered nonprofit or community group</label>
-              </div>
+              <div><label class="label" for="name" id="name-label">Your name</label><input id="name" name="name" maxlength="60" class="input" placeholder="Alex Rivera" autocomplete="name"></div>
+              <div><label class="label" for="city">City</label><input id="city" name="city" maxlength="60" class="input" placeholder="e.g. Calgary"></div>
             </div>
-            <div><label class="label" for="email">Email</label><input id="email" name="email" type="email" required class="input" placeholder="you@school.edu" autocomplete="email"></div>
+            <div><label class="label" for="email">Email</label><input id="email" name="email" type="email" required class="input" placeholder="you@example.com" autocomplete="email"></div>
             <div><label class="label" for="password">Password</label><input id="password" name="password" type="password" required minlength="6" class="input" placeholder="At least 6 characters" autocomplete="current-password"></div>
             <button id="submit" type="submit" class="btn btn-primary btn-lg w-full">Sign in</button>
-            <p class="signup-only text-xs text-slate-500 dark:text-slate-400 text-center">By joining you confirm you are 13 or older. We never show your email to anyone.</p>
+            <p class="signup-only text-xs text-slate-500 dark:text-slate-400 text-center">Want to volunteer <b>and</b> post for an organization? Make two accounts, one email each. We never show your email to anyone.</p>
           </form>
 
           <div class="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 p-4 text-sm flex items-center justify-between gap-3">
             <span class="text-slate-600 dark:text-slate-300">Just looking around?</span>
-            <a href="demo.html" class="btn btn-dark btn-sm">Open the demo →</a>
+            <a href="demo" class="btn btn-dark btn-sm">Open the demo →</a>
           </div>
         </div>
       </div>
@@ -87,8 +82,8 @@
   <script>
     (async function () {
       'use strict';
-      document.getElementById('brand').innerHTML = SG.brand('index.html');
-      document.getElementById('brand-light').innerHTML = SG.brand('index.html').replace('text-slate-900 dark:text-white', 'text-white').replace('gradient-text', '');
+      document.getElementById('brand').innerHTML = SG.brand('/');
+      document.getElementById('brand-light').innerHTML = SG.brand('/').replace('text-slate-900 dark:text-white', 'text-white').replace('gradient-text', '');
       document.getElementById('theme-slot').innerHTML = SG.themeButton();
       SG.wireThemeButtons();
 
@@ -122,15 +117,23 @@
       document.getElementById('tab-signin').onclick = () => setMode('signin');
       document.getElementById('tab-signup').onclick = () => setMode('signup');
       form.querySelectorAll('input[name=role]').forEach(r => r.addEventListener('change', () => {
-        document.getElementById('org-fields').classList.toggle('hidden', form.role.value !== 'organization');
+        const org = form.role.value === 'organization';
+        document.getElementById('name-label').textContent = org ? 'Organization or business name' : 'Your name';
+        form.name.placeholder = org ? 'Riverdale Animal Shelter' : 'Alex Rivera';
       }));
       setMode(mode);
+      if (params.get('role') === 'organization') { const r = form.querySelector('input[value=organization]'); r.checked = true; r.dispatchEvent(new Event('change')); }
 
       if (!client) { show('Sign-in is unavailable: the Supabase client could not load.'); submit.disabled = true; return; }
 
       // Already signed in? Go straight to the app.
       const { data } = await client.auth.getSession();
-      if (data && data.session) { location.replace('app.html'); return; }
+      if (data && data.session) {
+        if (mode !== 'signup') { location.replace('app'); return; }
+        show('You are signed in already. To make another account, sign out first.', 'ok');
+        msg.insertAdjacentHTML('beforeend', ' <button id="so" class="underline font-bold cursor-pointer">Sign out</button> or <a class="underline font-bold" href="app">go to my account</a>');
+        document.getElementById('so').onclick = async () => { await client.auth.signOut(); location.reload(); };
+      }
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -147,27 +150,23 @@
           if (mode === 'signin') {
             const { error } = await client.auth.signInWithPassword({ email, password });
             if (error) throw error;
-            location.replace('app.html');
+            location.replace('app');
             return;
           }
-          const age = Number(form.age.value);
           const role = form.role.value;
           const name = form.name.value.trim();
-          if (!name) throw new Error('Please add a display name.');
-          if (!age) throw new Error('Please add your age.');
-          if (age < SG.CONFIG.MIN_AGE) throw new Error('SkillGift is only for people aged 13 or older, for online safety.');
-          if (role === 'organization' && !form.org.value.trim()) throw new Error('Please add your organization name.');
+          if (!name) throw new Error(role === 'organization' ? 'Please add your organization name.' : 'Please add your name.');
           const { data: res, error } = await client.auth.signUp({
             email, password,
             options: {
-              emailRedirectTo: location.origin + location.pathname.replace(/login(\.html)?$/, 'app.html'),
-              data: { display_name: name, age, role, org_name: role === 'organization' ? form.org.value.trim() : null, is_nonprofit: role === 'organization' && form.nonprofit.checked }
+              emailRedirectTo: location.origin + location.pathname.replace(/login(\.html)?$/, 'app'),
+              data: { display_name: name, role, location: form.city.value.trim() }
             }
           });
           if (error) throw error;
           if (res.session) {
             sessionStorage.setItem('sg_welcome', '1');
-            location.replace('app.html');
+            location.replace('app');
             return;
           }
           show('Account created! Check your inbox to confirm your email, then sign in here.', 'ok');
