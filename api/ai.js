@@ -14,7 +14,7 @@ const BASE_URL = (process.env.LLM_BASE_URL || 'https://api.groq.com/openai/v1').
 const MODELS = (process.env.LLM_MODEL || 'minimaxai/minimax-m2.7,openai/gpt-oss-120b,qwen/qwen3.8-27b')
   .split(',').map(s => s.trim()).filter(Boolean);
 let workingModel = MODELS[0];
-const KEY = process.env.GROQ_API_KEY || process.env.LLM_API_KEY || '';
+const KEY = process.env.GROQ_API_KEY || process.env.Qroq_key || process.env.QROQ_KEY || process.env.GROQ_KEY || process.env.LLM_API_KEY || '';
 const CATEGORIES = ['Tutoring', 'Design', 'Writing', 'Translation', 'Tech Help', 'Other'];
 
 // Tiny per-instance rate limit so a public demo can't burn the key.
