@@ -8,7 +8,7 @@
 
 SkillGift connects volunteers with the nonprofits and community groups that need what they know how to do.
 
-[**Open the live site**](https://skillgift.vercel.app) · [**Try the demo**](https://skillgift.vercel.app/demo)
+[**Open the live site**](https://skillgift.vercel.app) · [**Try the demo**](https://skillgift.vercel.app/demo) · [Run it locally](#run-it-locally)
 
 <br />
 
@@ -20,59 +20,78 @@ SkillGift connects volunteers with the nonprofits and community groups that need
 
 ## The problem
 
-Small nonprofits run on very little. A food bank needs signs for its holiday drive. An animal shelter's donate button has been broken for a month. A literacy group wants a newsletter that people actually open. None of this is a big project. It's a few hours of work for the right person. But these groups can't pay for it, and they don't know who to ask, so it doesn't get done.
+Small nonprofits run on very little. A food bank needs a flyer for its holiday drive. An animal shelter's donate button is broken. A literacy group needs a newsletter header. These are a few hours of work for the right person, but most organizations can't pay for them and don't know who to ask, so the work doesn't get done.
 
-On the other side, a lot of people want to help with more than a donation. A student who designs, a developer who can fix a website, someone who speaks Spanish and could translate a flyer. They have the skill and the time. What they don't have is a way to find the place that needs exactly that.
+At the same time, plenty of people want to give back with more than money. Students who design, code, translate or organize are looking for real work to put their name on. Most volunteer boards hand them a long list of shifts with no sense of what fits, so the skills they have go unused.
 
-Volunteer boards today mostly list shifts: show up, sort boxes, go home. The skills people actually have go unused, the organizations that need them go without, and the people who do help are rarely thanked in a way that follows them anywhere.
+And when people do help, the thank-you usually ends at the door. Nothing records what they gave, and nothing follows them to the next opportunity.
 
-## What changes with SkillGift
+## What SkillGift does
 
-**For organizations,** asking for help takes a minute. Post what you need, the skills it takes, when and where, and how many people. Pick your volunteers from who applies, or invite someone whose profile fits. When it's done, mark it done and say thank you.
+SkillGift puts both sides in one place and keeps it short.
 
-**For volunteers,** the right work finds you. Jobs that need your skills, in your city, show up first. Apply in one click. Every job you finish adds to a record that's yours to keep: hours given, ratings, and written thank-yous from the people you helped.
+- **Organizations** post a job: the skills it needs, when and where, how long it takes and how many people. They accept applicants or invite volunteers directly, mark the job done, and say thank you with a review.
+- **Volunteers** see jobs that fit their skills and city first, apply in one click, and build a record of real work: finished jobs, hours, ratings and written thank-yous from the organizations they helped.
 
-**For both,** the thank-you is the point. After every job, both sides review each other. Volunteers earn points and climb a public leaderboard. Organizations build a reputation that tells volunteers they're worth showing up for.
+Every finished job counts toward a public leaderboard, so the people who show up get recognized for it.
 
 ## Who it's for
 
-- **Volunteers across Canada**, from high school students looking for meaningful experience to professionals who want their skills to count for something.
+- **Volunteers in Canada**, from high school students to working professionals, who have a skill to give.
 - **Nonprofits, charities and community groups** in Canada that need a hand and can't hire for it.
 
-One email can hold both a volunteer profile and an organization profile, so the person who runs a youth club and also volunteers on weekends doesn't need two accounts.
+One email can hold a volunteer profile and an organization profile, so someone who runs a club and also volunteers can switch between the two from the account menu.
 
-## See it
+## Screens
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screens/browse.png" alt="Find work" /><br /><sub><b>Find work.</b> Jobs that need your skills, in your city, come first.</sub></td>
-    <td width="50%"><img src="docs/screens/org-dashboard.png" alt="Organization dashboard" /><br /><sub><b>My posts.</b> New applicants and jobs to wrap up are at the top.</sub></td>
+    <td width="50%"><img src="docs/screens/browse.png" alt="Find work" /><br /><sub><b>Find work.</b> Jobs that match your skills and city come first.</sub></td>
+    <td width="50%"><img src="docs/screens/org-dashboard.png" alt="Organization dashboard" /><br /><sub><b>My posts.</b> What needs your attention is at the top.</sub></td>
   </tr>
   <tr>
-    <td colspan="2"><img src="docs/screens/leaderboard.png" alt="Leaderboard" /><br /><sub><b>Leaderboard.</b> The volunteers who show up most, across Canada or in your province and city.</sub></td>
+    <td colspan="2"><img src="docs/screens/leaderboard.png" alt="Leaderboard" /><br /><sub><b>Leaderboard.</b> Filter by skill, province and city. Updates live when a job is marked done.</sub></td>
   </tr>
 </table>
 
-The [demo](https://skillgift.vercel.app/demo) walks through both sides in about two minutes, no account needed.
+## Features
 
-## How it works
+| | |
+| --- | --- |
+| **Profiles** | Photo, name, city and province, a short bio, and skills from a list of 40+ or your own. |
+| **Jobs** | Title, details, skills needed, date and time, place, hours and spots. |
+| **Apply or invite** | Volunteers apply; organizations accept until spots are full, or invite people they found. |
+| **Done and reviews** | The organization marks a job done. Both sides rate each other and leave a comment. |
+| **Points and levels** | Earned from finished work, shown on profiles and the leaderboard. |
+| **Leaderboard** | Volunteers across Canada, filtered by province and city, updated in real time. |
+| **Organization reputation** | Average rating and jobs completed show on every job card. |
+| **Guided demo** | A two-minute walkthrough of both sides with sample data. No account needed. |
 
-1. **An organization posts a job.** Skills needed, date and time, place, hours, number of people.
-2. **Volunteers apply, or get invited.** The organization accepts people until the spots are full.
-3. **The work gets done.** The organization marks the job finished.
-4. **Everyone says thank you.** Both sides leave a rating and a note.
+### How matching works
 
-### Points
+Jobs are ordered by how many of the volunteer's skills they ask for, then by whether they're in the volunteer's city. The card says why it ranked where it did, for example *"2 of your skills · in your city"*.
 
-| | Points |
+### How points work
+
+| Action | Points |
 | --- | --- |
 | Finished job | +20 |
 | Each hour given | +5 |
 | Each star from the organization | +4 |
 
-Levels go from **Newcomer** to **Helper** (50), **Champion** (150) and **Legend** (400). Points only come from finished work, so nobody is ranked until they've actually helped.
+Levels: **Newcomer** (0), **Helper** (50), **Champion** (150), **Legend** (400). Points are calculated from completed jobs every time, never stored, so they can't drift. A volunteer with no finished jobs isn't ranked.
+
+## Tech stack
+
+- **Frontend:** plain HTML and JavaScript, styled with Tailwind CSS (prebuilt to one stylesheet). No framework and no build step to deploy.
+- **Backend:** [Supabase](https://supabase.com) for sign-in, Postgres, real-time updates and photo storage.
+- **Hosting:** [Vercel](https://vercel.com), deployed from `main`.
+
+Every table has row-level security. Accepting applicants and marking a job done run as database functions that lock the row, so two people clicking at the same moment can't overfill a job or count it twice.
 
 ## Run it locally
+
+You need [Node.js](https://nodejs.org) 18 or newer.
 
 ```bash
 git clone https://github.com/mahdiyar-A/SkillGift.git
@@ -80,18 +99,52 @@ cd SkillGift
 npx serve .
 ```
 
-Open http://localhost:3000. The demo at `/demo` runs entirely in your browser.
+Open http://localhost:3000. The home page and the demo at `/demo` work right away. The demo keeps its data in your browser, so you can click through both sides without an account.
+
+### Change the styles
+
+The stylesheet is prebuilt. If you change Tailwind classes in the HTML or JS, rebuild it:
+
+```bash
+npm install
+npm run css          # or: npm run css:watch
+```
+
+When you ship a JS or CSS change, bump the `?v=` number on the script and style tags in the four HTML pages so browsers fetch the new files.
 
 ## Project structure
 
 ```
-index.html            Home page and live leaderboard
-login.html            Sign in or sign up as a volunteer or an organization
-app.html              The app
-demo.html             Guided demo with sample data
-assets/js/            Screens, rules (points, matching), data layer
-assets/css/           Styles
-supabase_schema.sql   Database
+SkillGift/
+├── index.html            Home page: hero, how it works, live leaderboard
+├── login.html            Sign in or sign up as a volunteer or an organization
+├── app.html              The signed-in app
+├── demo.html             Guided demo with sample data
+├── assets/
+│   ├── css/
+│   │   ├── src.css       Tailwind source and component classes
+│   │   └── styles.css    Built stylesheet (generated, committed)
+│   ├── js/
+│   │   ├── shared.js     Config, Supabase client, icons, theme, shared UI pieces
+│   │   ├── core.js       Rules: skills, provinces, points, levels, matching, leaderboard
+│   │   ├── views.js      Every screen of the app and the demo tour
+│   │   ├── store-live.js Data layer backed by Supabase
+│   │   └── store-demo.js Data layer backed by the browser, with sample data
+│   ├── vendor/           supabase-js, served locally
+│   └── favicon.svg       Logo
+├── docs/screens/         Screenshots used in this README
+├── supabase_schema.sql   Database tables, security rules and functions
+├── tailwind.config.js
+└── vercel.json           Clean URLs and cache headers
 ```
 
-Built with HTML, JavaScript, Tailwind CSS and Supabase, hosted on Vercel.
+The app and the demo run the same screens (`views.js`) and the same rules (`core.js`). Only the store underneath changes, which is why the demo behaves exactly like the real thing.
+
+## Design notes
+
+- **Two clear paths.** The first choice on the home page is *I want to volunteer* or *I need volunteers*. Sign-in asks the same question, and you land on that side.
+- **Warm, not loud.** A cream background, an orange-to-magenta gradient taken from the logo, line icons and plenty of space. Display type is Plus Jakarta Sans; body text is Inter.
+- **What's next comes first.** Each dashboard opens with what's waiting on you: new applicants, invites, jobs to mark done.
+- **Real data only.** The public pages show what's actually in the database. Sample data lives in the demo.
+- **Light and dark.** Both themes are built in and follow the system setting by default.
+- **Works on a phone.** Every screen is laid out for small screens first.
