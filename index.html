@@ -11,10 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261129-10" />
   <script src="assets/vendor/supabase.min.js"></script>
-  <script src="assets/js/shared.js"></script>
-  <script src="assets/js/core.js"></script>
+  <script src="assets/js/shared.js?v=20261129-10"></script>
+  <script src="assets/js/core.js?v=20261129-10"></script>
 </head>
 <body class="overflow-x-hidden">
 
@@ -96,7 +96,7 @@
         <select id="lb-prov" class="input sm:w-56" aria-label="Province"><option value="">All of Canada</option></select>
         <select id="lb-city" class="input sm:w-48" aria-label="City"><option value="">All cities</option></select>
       </div>
-      <div id="lb-list"></div>
+      <div id="lb-list"><div class="hidden sm:grid grid-cols-[3rem_1fr_11rem_4rem_5rem] gap-3 items-center px-4 sm:px-5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-white/10"><span>Rank</span><span>Volunteer</span><span>Location</span><span class="text-right">Jobs</span><span class="text-right">Points</span></div><p class="px-5 py-6 text-center text-sm text-slate-500 dark:text-slate-400">No one on the board yet. The first finished job puts you here.</p></div>
     </div>
   </section>
 
@@ -178,6 +178,7 @@
       function drawBoard() {
         const anyone = SGC.leaderboard(data).length;
         const rows = SGC.leaderboard(data, { province: lb.province, location: lb.city }).slice(0, 10);
+        if (typeof SG.boardTable !== 'function') return; // old cached script: keep the static table
         list.innerHTML = SG.boardTable(rows, { emptyText: anyone ? 'No one from here is on the board yet.' : '' });
       }
       provSel.addEventListener('change', e => { lb.province = e.target.value; lb.city = ''; fillCities(); drawBoard(); });
