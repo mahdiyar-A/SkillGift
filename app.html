@@ -59,7 +59,7 @@
       if (add && store.me && (add.role === 'volunteer' || add.role === 'organization')) {
         const had = (store.myProfiles || []).some(p => p.role === add.role);
         try {
-          await store.addProfile(add.role, add.name || null, add.location || null);
+          await store.addProfile(add.role, add.name || null, add.location || null, add.province || null);
           SG.toast(had ? `Switched to your ${add.role} profile` : `Your ${add.role} profile is ready. Fill it in.`, 'success');
           location.hash = had ? '' : '#edit'; app.render();
         } catch (e) { SG.toast(SG.friendlyError(e), 'error'); }

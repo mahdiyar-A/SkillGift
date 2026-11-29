@@ -20,7 +20,7 @@
 
   function createApp({ store, mount, onSignOut }) {
     const isDemo = store.mode === 'demo';
-    const ui = { skill: '', location: '', mySkills: false, board: 'volunteers', draft: null };
+    const ui = { skill: '', location: '', province: '', q: '', mySkills: false, board: 'volunteers', draft: null };
     let route = { name: '', args: [] };
 
     const D = () => store.data();
@@ -125,7 +125,7 @@
           ${opts && opts.showApp ? appChip(myApp(o)) : statusChip(o)}
         </div>
         <p class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-1 mb-3">
-          <span class="inline-flex items-center gap-1">${icon('calendar', 'w-3.5 h-3.5 text-slate-400')}${esc(SGC.fmtDate(o.startsAt))}</span><span class="inline-flex items-center gap-1">${icon('pin', 'w-3.5 h-3.5 text-slate-400')}${esc(o.location || 'Anywhere')}</span><span class="inline-flex items-center gap-1">${icon('clock', 'w-3.5 h-3.5 text-slate-400')}${o.hours} h</span>
+          <span class="inline-flex items-center gap-1">${icon('calendar', 'w-3.5 h-3.5 text-slate-400')}${esc(SGC.fmtDate(o.startsAt))}</span><span class="inline-flex items-center gap-1">${icon('pin', 'w-3.5 h-3.5 text-slate-400')}${esc(SGC.place(o) || 'Anywhere')}</span><span class="inline-flex items-center gap-1">${icon('clock', 'w-3.5 h-3.5 text-slate-400')}${o.hours} h</span>
         </p>
         <div class="flex flex-wrap gap-1.5">${skillChips(o.skills, f && f.shared)}</div>
         ${f && (f.shared.length || f.sameCity) ? `<p class="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">✓ ${[f.shared.length ? `${f.shared.length} of your skills` : '', f.sameCity ? 'in your city' : ''].filter(Boolean).join(' · ')}</p>` : ''}
@@ -141,7 +141,7 @@
           ${av(p, 'w-11 h-11 text-sm')}
           <div class="min-w-0">
             <p class="font-bold truncate">${esc(p.name)} <span class="text-xs font-normal text-slate-400">${row.level.name}</span></p>
-            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(p.location || '—')} · ${esc(p.skills.slice(0, 3).join(', ') || 'No skills yet')}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(SGC.place(p) || '—')} · ${esc(p.skills.slice(0, 3).join(', ') || 'No skills yet')}</p>
           </div>
         </a>
         <div class="text-right shrink-0">
@@ -155,9 +155,10 @@
     function filterBar(skills, locs, withMine) {
       return `<div class="card p-3 mb-5 flex flex-col sm:flex-row gap-2 sm:items-center">
         <select data-filter="skill" class="input sm:max-w-[14rem]" aria-label="Skill"><option value="">All skills</option>${skills.map(s => `<option ${SGC.sameText(s, ui.skill) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-        <select data-filter="location" class="input sm:max-w-[12rem]" aria-label="Location"><option value="">All locations</option>${locs.map(l => `<option ${SGC.sameText(l, ui.location) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+        <select data-filter="province" class="input sm:max-w-[13rem]" aria-label="Province"><option value="">All of Canada</option>${SGC.PROVINCES.map(([c, n]) => `<option value="${c}" ${ui.province === c ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select data-filter="location" class="input sm:max-w-[12rem]" aria-label="City"><option value="">All cities</option>${locs.map(l => `<option ${SGC.sameText(l, ui.location) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
         ${withMine ? `<label class="flex items-center gap-2 text-sm font-semibold px-2 cursor-pointer"><input type="checkbox" data-filter="mine" class="w-4 h-4 accent-orange-500" ${ui.mySkills ? 'checked' : ''}> Only my skills</label>` : ''}
-        ${ui.skill || ui.location || ui.mySkills ? '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear</button>' : ''}
+        ${ui.skill || ui.location || ui.province || ui.mySkills ? '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear</button>' : ''}
       </div>`;
     }
 
@@ -166,6 +167,7 @@
       const invites = D().applications.filter(a => a.volunteerId === me().id && a.kind === 'invited' && a.status === 'pending').map(a => opp(a.opportunityId)).filter(Boolean);
       let list = D().opportunities.filter(o => o.status === 'open' && !SGC.oppState(D(), o).isPast && !myApp(o) && !(store.myProfiles || []).some(p => p.id === o.orgId));
       if (ui.skill) list = list.filter(o => o.skills.some(s => SGC.sameText(s, ui.skill)));
+      if (ui.province) list = list.filter(o => o.province === ui.province);
       if (ui.location) list = list.filter(o => SGC.sameText(o.location, ui.location));
       if (ui.mySkills) list = list.filter(o => SGC.fit(me(), o).shared.length);
       list.sort((a, b) => SGC.fit(me(), b).score - SGC.fit(me(), a).score || new Date(a.startsAt) - new Date(b.startsAt));
@@ -173,7 +175,7 @@
         ${pageHead('Volunteer', 'Find a way to help')}
         ${!me().skills.length ? `<div class="card p-4 mb-5 flex flex-wrap items-center gap-3 border-orange-300"><p class="text-sm flex-1">Add your skills and city so we can show the best matches first.</p><a href="#edit" class="btn btn-primary btn-sm">Add my skills</a></div>` : ''}
         ${invites.length ? `<h2 class="font-bold mb-3">You're invited</h2><div class="grid md:grid-cols-2 gap-4 mb-8">${invites.map(o => oppCard(o, { showApp: true })).join('')}</div>` : ''}
-        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D()), true)}
+        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D(), ui.province), true)}
         <p class="text-xs text-slate-500 mb-3">${list.length} open opportunit${list.length === 1 ? 'y' : 'ies'} · best matches for your skills and city first · ones you applied to are in My jobs</p>
         <div data-tour="list" class="grid md:grid-cols-2 gap-4">${list.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('Nothing matches these filters right now.', '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear filters</button>')}</div>`}</div>`;
     }
@@ -227,12 +229,12 @@
 
     // ------------------------------------------------------------ organization: find volunteers
     function renderPeople() {
-      const rows = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location });
+      const rows = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location, province: ui.province });
       const openPosts = D().opportunities.filter(o => o.orgId === me().id && o.status === 'open');
       view.innerHTML = `
         ${pageHead('Organization', 'Find volunteers')}
         <p class="text-sm text-slate-600 dark:text-slate-300 -mt-3 mb-4">Filter by skill or city, then invite someone to one of your open posts.</p>
-        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D()), false)}
+        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D(), ui.province), false)}
         <div class="space-y-3">${rows.map(r => personRow({ ...r, rank: 0 }, openPosts.length ? `<button data-action="invite-open" data-id="${r.profile.id}" class="btn btn-dark btn-sm shrink-0">Invite</button>` : '')).join('') || empty('No volunteers match these filters.')}</div>
         ${!openPosts.length ? `<p class="text-xs text-slate-500 mt-4">Post an opportunity first to invite people.</p>` : ''}`;
     }
@@ -255,15 +257,16 @@
       let body;
       if (ui.board === 'organizations') {
         const orgs = D().profiles.filter(p => p.role === 'organization')
+          .filter(p => !ui.province || p.province === ui.province)
           .filter(p => !ui.location || SGC.sameText(p.location, ui.location))
           .map(p => ({ p, s: SGC.statsFor(D(), p.id) }))
           .filter(x => x.s.done.length || x.s.received.length)
           .sort((a, b) => (b.s.rating || 0) - (a.s.rating || 0) || b.s.helpers - a.s.helpers);
         body = orgs.map(({ p, s }) => `<a href="#u/${p.id}" class="card card-hover p-4 flex items-center gap-3">${av(p, 'w-11 h-11 text-sm')}
-          <div class="min-w-0 flex-1"><p class="font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${esc(p.location || '—')} · ${s.done.length} jobs done · ${s.helpers} volunteers helped</p></div>
+          <div class="min-w-0 flex-1"><p class="font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${esc(SGC.place(p) || '—')} · ${s.done.length} jobs done · ${s.helpers} volunteers helped</p></div>
           <div class="text-right"><p class="font-bold text-amber-500">${s.rating ? '★ ' + s.rating : '—'}</p><p class="text-[11px] text-slate-400">${s.received.length} review(s)${s.difficulty ? ` · toughness ${s.difficulty}/5` : ''}</p></div></a>`).join('');
       } else {
-        body = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location }).map(r => personRow(r)).join('');
+        body = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location, province: ui.province }).map(r => personRow(r)).join('');
       }
       view.innerHTML = `
         ${pageHead('Leaderboard', 'Who is giving the most?')}
@@ -276,7 +279,7 @@
         <div class="inline-flex rounded-xl bg-slate-100 dark:bg-white/10 p-1 mb-4">
           ${['volunteers', 'organizations'].map(b => `<button data-action="board" data-board="${b}" class="px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer ${ui.board === b ? 'bg-white dark:bg-ink shadow' : 'text-slate-500'}">${b === 'volunteers' ? 'Volunteers' : 'Organizations'}</button>`).join('')}
         </div>
-        ${filterBar(ui.board === 'volunteers' ? SGC.skillsInUse(D()) : [], SGC.locations(D()), false)}
+        ${filterBar(ui.board === 'volunteers' ? SGC.skillsInUse(D()) : [], SGC.locations(D(), ui.province), false)}
         <div class="space-y-3">${body || empty('No finished jobs yet. Be the first.')}</div>`;
     }
 
@@ -381,7 +384,7 @@
           <div class="relative flex flex-col sm:flex-row gap-5 sm:items-center">
             ${av(p, 'w-24 h-24 text-2xl')}
             <div class="flex-1 min-w-0">
-              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? 'Volunteer' : 'Organization', vol ? 'orange' : 'violet')}${vol ? chip(s.level.name, 'amber') : ''}${p.location ? chip(esc(p.location)) : ''}</div>
+              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? 'Volunteer' : 'Organization', vol ? 'orange' : 'violet')}${vol ? chip(s.level.name, 'amber') : ''}${p.location ? chip(esc(SGC.place(p))) : ''}</div>
               <h1 class="text-3xl font-extrabold">${esc(p.name)}</h1>
               ${p.about ? `<p class="text-slate-600 dark:text-slate-300 mt-1">${esc(p.about)}</p>` : mine ? '<p class="text-slate-400 mt-1">Add a short about section so people know you.</p>' : ''}
             </div>
@@ -444,7 +447,8 @@
             <div><label class="btn btn-ghost btn-sm cursor-pointer">${icon('user')} ${p.avatarUrl ? 'Change photo' : 'Add a photo'}<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" class="hidden"></label>
             <p class="text-xs text-slate-500 mt-1">JPG or PNG. We crop it to a small square.</p></div></div>
           <div><label class="label" for="pf-name">${vol ? 'Your name' : 'Organization name'}</label><input id="pf-name" name="name" required maxlength="60" class="input" value="${esc(p.name)}"></div>
-          <div><label class="label" for="pf-loc">City</label><input id="pf-loc" name="location" maxlength="60" class="input" value="${esc(p.location)}" placeholder="e.g. Calgary" list="loc-list"><datalist id="loc-list">${SGC.locations(D()).map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+          <div class="grid sm:grid-cols-2 gap-4"><div><label class="label" for="pf-prov">Province</label><select id="pf-prov" name="province" class="input" ><option value="">Choose…</option>${SGC.PROVINCES.map(([c, n]) => `<option value="${c}" ${p.province === c ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <div><label class="label" for="pf-loc">City</label><input id="pf-loc" name="location" maxlength="60" class="input" value="${esc(p.location)}" placeholder="e.g. Calgary" list="loc-list"><datalist id="loc-list">${SGC.locations(D()).map(l => `<option value="${esc(l)}">`).join('')}</datalist></div></div>
           <div><label class="label" for="pf-about">About</label><textarea id="pf-about" name="about" rows="3" maxlength="300" class="input" placeholder="${vol ? 'What do you enjoy? When are you free?' : 'What does your organization do?'}">${esc(p.about)}</textarea></div>
           ${skillPicker(p.skills, vol ? 'Skills I can offer' : 'Skills we usually need')}
           <div class="flex gap-2"><button class="btn btn-primary flex-1">Save profile</button><a href="#me" class="btn btn-ghost">Cancel</a></div>
@@ -465,7 +469,8 @@
           ${skillPicker(me().skills.slice(0, 2), 'Skills needed')}
           <div class="grid sm:grid-cols-2 gap-4">
             <div><label class="label" for="op-when">Date & time</label><input id="op-when" name="startsAt" type="datetime-local" required class="input" value="${local}"></div>
-            <div><label class="label" for="op-loc">Location</label><input id="op-loc" name="location" required maxlength="80" class="input" value="${esc(me().location)}" list="loc-list2"><datalist id="loc-list2">${SGC.locations(D()).map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+<div><label class="label" for="op-prov">Province</label><select id="op-prov" name="province" class="input" required><option value="">Choose…</option>${SGC.PROVINCES.map(([c, n]) => `<option value="${c}" ${me().province === c ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+            <div><label class="label" for="op-loc">City or address</label><input id="op-loc" name="location" required maxlength="80" class="input" value="${esc(me().location)}" list="loc-list2"><datalist id="loc-list2">${SGC.locations(D()).map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
             <div><label class="label" for="op-hours">How many hours?</label><input id="op-hours" name="hours" type="number" min="0.5" max="24" step="0.5" value="2" required class="input"></div>
             <div><label class="label" for="op-spots">How many people?</label><input id="op-spots" name="spots" type="number" min="1" max="50" value="1" required class="input"></div>
           </div>
@@ -630,7 +635,7 @@
       if (act === 'demo-reset') { store.reset(); render(); SG.toast('Demo reset'); return; }
       if (act === 'sign-out') { await busy(t, onSignOut); return; }
       if (act === 'retry') { await busy(t, () => store.init()); render(); return; }
-      if (act === 'clear-filters') { ui.skill = ''; ui.location = ''; ui.mySkills = false; render(); return; }
+      if (act === 'clear-filters') { ui.skill = ''; ui.location = ''; ui.province = ''; ui.mySkills = false; render(); return; }
       if (act === 'board') { ui.board = t.dataset.board; render(); return; }
       if (act === 'apply') return busy(t, () => store.apply(id), 'Applied! They\'ll let you know.');
       if (act === 'withdraw') return busy(t, () => store.withdraw(id), 'Withdrawn');
@@ -652,10 +657,11 @@
       const f = e.target.dataset.filter;
       if (f === 'skill') { ui.skill = e.target.value; render(); }
       else if (f === 'location') { ui.location = e.target.value; render(); }
+      else if (f === 'province') { ui.province = e.target.value; ui.location = ''; render(); }
       else if (f === 'mine') { ui.mySkills = e.target.checked; render(); }
       else if (e.target.id === 'photo' && e.target.files[0]) {
         await busy(null, async () => { await store.uploadAvatar(e.target.files[0]); }, 'Photo updated');
-        if (route.name === 'edit') { const form = view.querySelector('#profile-form'); const keep = { name: form.name.value, location: form.location.value, about: form.about.value, skills: readSkills(form) }; renderEdit(); const nf = view.querySelector('#profile-form'); nf.name.value = keep.name; nf.location.value = keep.location; nf.about.value = keep.about; nf.querySelector('.skill-picker').outerHTML = skillPicker(keep.skills, me().role === 'volunteer' ? 'Skills I can offer' : 'Skills we usually need'); }
+        if (route.name === 'edit') { const form = view.querySelector('#profile-form'); const keep = { name: form.name.value, location: form.location.value, province: form.province.value, about: form.about.value, skills: readSkills(form) }; renderEdit(); const nf = view.querySelector('#profile-form'); nf.name.value = keep.name; nf.location.value = keep.location; nf.province.value = keep.province; nf.about.value = keep.about; nf.querySelector('.skill-picker').outerHTML = skillPicker(keep.skills, me().role === 'volunteer' ? 'Skills I can offer' : 'Skills we usually need'); }
         renderChrome();
       }
     });
@@ -675,7 +681,7 @@
       const fd = new FormData(form);
       if (form.id === 'profile-form') {
         return busy(btn, async () => {
-          await store.saveProfile({ name: String(fd.get('name')).trim(), location: String(fd.get('location')).trim(), about: String(fd.get('about')).trim(), skills: readSkills(form) });
+          await store.saveProfile({ name: String(fd.get('name')).trim(), location: String(fd.get('location')).trim(), province: String(fd.get('province') || ''), about: String(fd.get('about')).trim(), skills: readSkills(form) });
           go('#me');
         }, 'Profile saved');
       }
@@ -683,7 +689,7 @@
         const skills = readSkills(form);
         if (!skills.length) { SG.toast('Add at least one skill', 'error'); return; }
         return busy(btn, async () => {
-          const out = await store.createOpportunity({ title: String(fd.get('title')).trim(), description: String(fd.get('description')).trim(), skills, location: String(fd.get('location')).trim(), startsAt: new Date(String(fd.get('startsAt'))).toISOString(), hours: Number(fd.get('hours')), spots: Number(fd.get('spots')) });
+          const out = await store.createOpportunity({ title: String(fd.get('title')).trim(), description: String(fd.get('description')).trim(), skills, location: String(fd.get('location')).trim(), province: String(fd.get('province') || ''), startsAt: new Date(String(fd.get('startsAt'))).toISOString(), hours: Number(fd.get('hours')), spots: Number(fd.get('spots')) });
           const row = Array.isArray(out) ? out[0] : out;
           go(row && row.id ? '#opp/' + row.id : '#mine');
         }, 'Posted! Volunteers can apply now.');

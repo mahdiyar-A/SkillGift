@@ -2,7 +2,7 @@
    Two ready-made accounts: Maya (volunteer) and Riverdale Animal Shelter (organization). */
 (function () {
   'use strict';
-  const KEY = 'sg_demo_v4';
+  const KEY = 'sg_demo_v5';
   const DEMO_USERS = { volunteer: 'u-maya', organization: 'u-riverdale' };
 
   const H = 3600e3, D = 24 * H;
@@ -11,6 +11,7 @@
   let n = 0;
   const id = p => `${p}-${Date.now().toString(36)}-${(n++).toString(36)}`;
 
+  const CITY_PROV = { Calgary: 'AB', Edmonton: 'AB', Vancouver: 'BC' };
   function seed() {
     const profiles = [
       { id: 'u-maya', role: 'volunteer', name: 'Maya Chen', location: 'Calgary', about: 'Design student who loves making posters for good causes. Weekends are free!', skills: ['Graphic design', 'Canva', 'Photography', 'Dog walking'] },
@@ -22,7 +23,7 @@
       { id: 'u-riverdale', role: 'organization', name: 'Riverdale Animal Shelter', location: 'Calgary', about: 'Small nonprofit shelter finding homes for dogs and cats since 2009.', skills: ['Graphic design', 'Dog walking', 'Web development', 'Animal care'] },
       { id: 'u-harbor', role: 'organization', name: 'Harbor Community Food Bank', location: 'Calgary', about: 'Feeding 400 families a week. Always grateful for helping hands.', skills: ['Food sorting', 'Spanish translation', 'Driving'] },
       { id: 'u-bright', role: 'organization', name: 'BrightFuture Literacy', location: 'Edmonton', about: 'Free tutoring and reading programs for kids.', skills: ['Reading help', 'Math tutoring', 'Graphic design'] }
-    ].map(p => ({ avatarUrl: '', createdAt: at(-60 * D), ...p }));
+    ].map(p => ({ avatarUrl: '', createdAt: at(-60 * D), province: CITY_PROV[p.location] || '', ...p }));
 
     const opportunities = [
       { id: 'o-flyer', orgId: 'u-riverdale', title: 'Design our adoption day flyer', description: 'We need a bright, simple flyer and an Instagram post for our Saturday adoption day. We will send photos of the dogs.', skills: ['Graphic design', 'Canva'], location: 'Calgary', startsAt: at(4 * D), hours: 2, spots: 1, status: 'open' },
@@ -35,7 +36,7 @@
       { id: 'o-poster', orgId: 'u-harbor', title: 'Poster for our winter coat drive', description: 'One poster for the lobby and one for social media.', skills: ['Graphic design'], location: 'Calgary', startsAt: at(-20 * D), hours: 2, spots: 1, status: 'done' },
       { id: 'o-sort', orgId: 'u-harbor', title: 'Saturday pantry sorting', description: 'Sort and shelve donations.', skills: ['Food sorting'], location: 'Calgary', startsAt: at(-9 * D), hours: 3, spots: 3, status: 'done' },
       { id: 'o-photos', orgId: 'u-riverdale', title: 'Photos of our adoptable cats', description: 'Take nice photos of 10 cats for the website.', skills: ['Photography'], location: 'Calgary', startsAt: at(-30 * D), hours: 2, spots: 1, status: 'done' }
-    ].map(o => ({ createdAt: at(-2 * D), ...o }));
+    ].map(o => ({ createdAt: at(-2 * D), province: CITY_PROV[o.location] || '', ...o }));
 
     const A = (opportunityId, volunteerId, kind, status) => ({ id: id('a'), opportunityId, volunteerId, kind, status, createdAt: at(-D) });
     const applications = [

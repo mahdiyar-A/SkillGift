@@ -1,6 +1,6 @@
 -- =====================================================================
--- SkillGift database setup (v3: one sign-in can hold a volunteer AND an
--- organization profile)
+-- SkillGift database setup (v4: one sign-in can hold a volunteer AND an
+-- organization profile; Canadian province on profiles and jobs)
 -- Paste this whole file into Supabase > SQL Editor and click Run.
 -- Safe to run more than once, and safe on top of the older SkillGift
 -- schema (old tables are left alone and simply no longer used).
@@ -68,6 +68,23 @@ create table if not exists public.opportunities (
 );
 create index if not exists opportunities_org_idx on public.opportunities(org_id);
 
+-- Canada only: province or territory code ('' = not set yet)
+alter table public.profiles add column if not exists province text not null default '';
+alter table public.opportunities add column if not exists province text not null default '';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_province_check') then
+    alter table public.profiles add constraint profiles_province_check
+      check (province in ('', 'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'));
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'opportunities_province_check') then
+    alter table public.opportunities add constraint opportunities_province_check
+      check (province in ('', 'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'));
+  end if;
+end $$;
+create index if not exists profiles_province_idx on public.profiles(province);
+create index if not exists opportunities_province_idx on public.opportunities(province);
+
 -- ---------------------------------------------------------------------
 -- 3. Applications: a volunteer applies, or an organization invites
 -- ---------------------------------------------------------------------
@@ -123,13 +140,14 @@ as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
 begin
-  insert into public.profiles (id, user_id, display_name, role, location)
+  insert into public.profiles (id, user_id, display_name, role, location, province)
   values (
     new.id,
     new.id,
     coalesce(nullif(trim(meta->>'display_name'), ''), split_part(new.email, '@', 1)),
     case when meta->>'role' = 'organization' then 'organization' else 'volunteer' end,
-    coalesce(trim(meta->>'location'), '')
+    coalesce(trim(meta->>'location'), ''),
+    case when meta->>'province' in ('AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT') then meta->>'province' else '' end
   )
   on conflict (id) do nothing;
   return new;
@@ -227,11 +245,14 @@ create policy com_delete on public.comments for delete to authenticated using (p
 create or replace function public.respond_application(p_app uuid, p_accept boolean)
 returns void language plpgsql security definer set search_path = public
 as $$
-declare a public.applications; o public.opportunities; taken int;
+declare a public.applications; o public.opportunities; taken int; opp_id uuid;
 begin
+  -- Lock the opportunity first, so two accepts for the last spot can't both win.
+  select opportunity_id into opp_id from public.applications where id = p_app;
+  if not found then raise exception 'Application not found'; end if;
+  select * into o from public.opportunities where id = opp_id for update;
   select * into a from public.applications where id = p_app for update;
   if not found then raise exception 'Application not found'; end if;
-  select * into o from public.opportunities where id = a.opportunity_id for update;
   if a.status <> 'pending' then raise exception 'This was already answered'; end if;
   if a.kind = 'applied' and not public.owns(o.org_id) then raise exception 'Only the organization can answer this application'; end if;
   if a.kind = 'invited' and not public.owns(a.volunteer_id) then raise exception 'Only the invited volunteer can answer this invite'; end if;
@@ -245,12 +266,21 @@ end;
 $$;
 
 -- The organization marks the job done: every accepted volunteer gets credit.
+-- The row lock means two clicks at the same time (or an accept racing a
+-- "mark done") run one after the other, never both at once. Points are not
+-- stored anywhere: they are counted from completed applications, so nothing
+-- can be added twice.
 create or replace function public.complete_opportunity(p_opp uuid)
 returns void language plpgsql security definer set search_path = public
 as $$
+declare o public.opportunities;
 begin
-  if not exists (select 1 from public.opportunities where id = p_opp and public.owns(org_id)) then
+  select * into o from public.opportunities where id = p_opp for update;
+  if not found or not public.owns(o.org_id) then
     raise exception 'Only the organization that posted this can mark it done';
+  end if;
+  if o.status = 'done' then
+    raise exception 'This job is already marked done';
   end if;
   if not exists (select 1 from public.applications where opportunity_id = p_opp and status = 'accepted') then
     raise exception 'Accept at least one volunteer first';

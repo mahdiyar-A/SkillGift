@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  const mapProfile = r => ({ id: r.id, userId: r.user_id, role: r.role, name: r.display_name, location: r.location || '', about: r.about || '', skills: r.skills || [], avatarUrl: r.avatar_url || '', createdAt: r.created_at });
-  const mapOpp = r => ({ id: r.id, orgId: r.org_id, title: r.title, description: r.description, skills: r.skills || [], location: r.location, startsAt: r.starts_at, hours: Number(r.hours), spots: r.spots, status: r.status, createdAt: r.created_at });
+  const mapProfile = r => ({ id: r.id, userId: r.user_id, role: r.role, name: r.display_name, location: r.location || '', province: r.province || '', about: r.about || '', skills: r.skills || [], avatarUrl: r.avatar_url || '', createdAt: r.created_at });
+  const mapOpp = r => ({ id: r.id, orgId: r.org_id, title: r.title, description: r.description, skills: r.skills || [], location: r.location, province: r.province || '', startsAt: r.starts_at, hours: Number(r.hours), spots: r.spots, status: r.status, createdAt: r.created_at });
   const mapApp = r => ({ id: r.id, opportunityId: r.opportunity_id, volunteerId: r.volunteer_id, kind: r.kind, status: r.status, createdAt: r.created_at });
   const mapRev = r => ({ id: r.id, opportunityId: r.opportunity_id, fromId: r.from_id, toId: r.to_id, rating: r.rating, difficulty: r.difficulty, skillMatch: r.skill_match, comment: r.comment, createdAt: r.created_at });
   const mapCom = r => ({ id: r.id, opportunityId: r.opportunity_id, authorId: r.author_id, body: r.body, createdAt: r.created_at });
@@ -54,11 +54,11 @@
         activeId = id; try { localStorage.setItem(ACTIVE_KEY, id); } catch (e) {}
         emit();
       },
-      async addProfile(role, name, location) {
+      async addProfile(role, name, location, province) {
         const have = mine().find(p => p.role === role);
         if (have) { store.switchProfile(have.id); return have; }
         const base = store.me;
-        const rows = await after(client.from('profiles').insert({ user_id: user.id, role, display_name: (name || (base && base.name) || 'My profile').slice(0, 60), location: location != null ? location : (base ? base.location : '') }).select());
+        const rows = await after(client.from('profiles').insert({ user_id: user.id, role, display_name: (name || (base && base.name) || 'My profile').slice(0, 60), location: location != null ? location : (base ? base.location : ''), province: province != null ? province : (base ? base.province || '' : '') }).select());
         store.switchProfile(rows[0].id);
         return store.me;
       },
@@ -70,7 +70,7 @@
         if (!store.me) {
           // Profile row missing (e.g. account made before the database setup): create it.
           const m = user.user_metadata || {};
-          await client.from('profiles').upsert({ id: user.id, user_id: user.id, display_name: m.display_name || (user.email || 'me').split('@')[0], role: m.role === 'organization' ? 'organization' : 'volunteer', location: m.location || '' });
+          await client.from('profiles').upsert({ id: user.id, user_id: user.id, display_name: m.display_name || (user.email || 'me').split('@')[0], role: m.role === 'organization' ? 'organization' : 'volunteer', location: m.location || '', province: m.province || '' });
           await refresh();
         }
         client.channel('skillgift-v2')
@@ -83,14 +83,17 @@
       },
       refresh,
 
-      saveProfile(patch) {
+      async saveProfile(patch) {
         const row = {};
         if ('name' in patch) row.display_name = patch.name;
         if ('location' in patch) row.location = patch.location;
+        if ('province' in patch) row.province = patch.province;
         if ('about' in patch) row.about = patch.about;
         if ('skills' in patch) row.skills = patch.skills;
         if ('avatarUrl' in patch) row.avatar_url = patch.avatarUrl;
-        return after(client.from('profiles').update(row).eq('id', pid()).select());
+        const res = await client.from('profiles').update(row).eq('id', pid()).select();
+        if (res.error && /province/i.test(res.error.message || '') && 'province' in row) { delete row.province; return after(client.from('profiles').update(row).eq('id', pid()).select()); }
+        return after(Promise.resolve(res));
       },
       async uploadAvatar(file) {
         const dataUrl = await SG.resizeImage(file, 256);
@@ -101,8 +104,12 @@
         await store.saveProfile({ avatarUrl: url });
         return url;
       },
-      createOpportunity(o) {
-        return after(client.from('opportunities').insert({ org_id: pid(), title: o.title, description: o.description, skills: o.skills, location: o.location, starts_at: o.startsAt, hours: o.hours, spots: o.spots }).select());
+      async createOpportunity(o) {
+        const row = { org_id: pid(), title: o.title, description: o.description, skills: o.skills, location: o.location, province: o.province || '', starts_at: o.startsAt, hours: o.hours, spots: o.spots };
+        const res = await client.from('opportunities').insert(row).select();
+        // Database not upgraded yet (no province column): save without it.
+        if (res.error && /province/i.test(res.error.message || '')) { delete row.province; return after(client.from('opportunities').insert(row).select()); }
+        return after(Promise.resolve(res));
       },
       async deleteOpportunity(id) {
         const rows = await after(client.from('opportunities').delete().eq('id', id).select());
