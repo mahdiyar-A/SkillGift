@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SkillGift · Live demo</title>
-  <meta name="description" content="Try SkillGift with demo roles. No sign-up needed." />
+  <title>SkillGift · Demo</title>
+  <meta name="description" content="Try SkillGift as a volunteer or as an organization. No sign-up needed." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/styles.css" />
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/match.js"></script>
+  <script src="assets/js/core.js"></script>
   <script src="assets/js/store-demo.js"></script>
   <script src="assets/js/views.js"></script>
 </head>
@@ -20,11 +20,46 @@
   <script>
     (function () {
       'use strict';
-      const store = SGDemo.createDemoStore();
+      const mount = document.getElementById('app');
       const params = new URLSearchParams(location.search);
-      const role = params.get('role');
-      if (role && SGDemo.ROLES.some(r => r.id === role)) store.switchRole(role);
-      SGViews.createApp({ store, mount: document.getElementById('app'), onSignOut: async () => { location.href = 'index.html'; } });
+      const as = params.get('as');
+
+      function start(role) {
+        const store = SGDemo.createDemoStore();
+        store.useAccount(role);
+        if (!location.hash) location.replace('#' + (role === 'organization' ? 'mine' : 'browse'));
+        SGViews.createApp({ store, mount, onSignOut: async () => { location.href = '/'; } });
+      }
+
+      if (as === 'volunteer' || as === 'organization') return start(as);
+
+      // Pick a side
+      mount.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+          <div class="blob w-96 h-96 bg-orange-300 -top-20 -left-20"></div>
+          <div class="blob w-96 h-96 bg-fuchsia-300 bottom-0 -right-20"></div>
+          <div class="relative w-full max-w-3xl text-center">
+            <div class="flex justify-center mb-6">${SG.brand('/')}</div>
+            <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">Demo · no sign-up</p>
+            <h1 class="text-4xl sm:text-5xl font-extrabold mb-3">Which side do you want to try?</h1>
+            <p class="text-slate-600 dark:text-slate-300 mb-10">Everything works and stays in this browser. You can switch sides any time from the bar at the top.</p>
+            <div class="grid sm:grid-cols-2 gap-5 text-left">
+              <a href="demo?as=volunteer" class="card card-hover p-7 block">
+                <span class="text-4xl">🙋</span>
+                <h2 class="text-xl font-extrabold mt-3 mb-1">I want to volunteer</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Be <b>Maya</b>, a designer in Calgary. Find jobs that fit your skills, apply, accept an invite, and see your points and reviews.</p>
+                <span class="btn btn-primary w-full">Start as a volunteer →</span>
+              </a>
+              <a href="demo?as=organization" class="card card-hover p-7 block">
+                <span class="text-4xl">🏢</span>
+                <h2 class="text-xl font-extrabold mt-3 mb-1">I need volunteers</h2>
+                <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Be <b>Riverdale Animal Shelter</b>. Post a job, accept applicants, invite volunteers, mark a job done and leave a review.</p>
+                <span class="btn btn-dark w-full">Start as an organization →</span>
+              </a>
+            </div>
+            <a href="/" class="inline-block mt-8 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white">← Back to home</a>
+          </div>
+        </div>`;
     })();
   </script>
 </body>

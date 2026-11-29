@@ -42,8 +42,9 @@
     return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
   }
   const AVATAR_GRADS = ['from-orange-400 to-rose-500', 'from-sky-400 to-indigo-500', 'from-emerald-400 to-teal-500', 'from-violet-400 to-fuchsia-500', 'from-amber-400 to-orange-500', 'from-pink-400 to-rose-500'];
-  function avatar(name, size) {
+  function avatar(name, size, url) {
     const s = size || 'w-9 h-9 text-xs';
+    if (url && /^(https:|data:image\/)/.test(url)) return `<img src="${esc(url)}" alt="" class="${s} shrink-0 rounded-full object-cover shadow-sm bg-slate-100">`;
     let h = 0; for (const c of String(name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return `<span class="${s} shrink-0 inline-flex items-center justify-center rounded-full bg-gradient-to-br ${AVATAR_GRADS[h % AVATAR_GRADS.length]} font-bold text-white shadow-sm">${esc(initials(name))}</span>`;
   }
@@ -142,7 +143,9 @@
     if (/Invalid login credentials/i.test(msg)) return 'That email and password don\'t match. Try again or create an account.';
     if (/Email not confirmed/i.test(msg)) return 'Please confirm your email first (check your inbox), then sign in.';
     if (/User already registered/i.test(msg)) return 'An account with this email already exists. Sign in instead.';
-    if (/Database error saving new user/i.test(msg)) return 'Could not create the account. SkillGift is for ages 13+, and the database setup must be run first.';
+    if (/Database error saving new user/i.test(msg)) return 'Could not create the account. The database setup (supabase_schema.sql) must be run first.';
+    if (/row-level security/i.test(msg)) return 'You don\'t have permission to do that with this account.';
+    if (/Bucket not found/i.test(msg)) return 'Photo storage isn\'t set up yet. Run supabase_schema.sql again in Supabase.';
     if (/relation .* does not exist|Could not find the (table|function)/i.test(msg)) return 'The database isn\'t set up yet. Run supabase_schema.sql in the Supabase SQL Editor.';
     return msg;
   }
@@ -173,7 +176,7 @@
     return `<svg class="${cls || 'w-4 h-4'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
   }
   function brand(href) {
-    return `<a href="${href || 'index.html'}" class="flex items-center gap-2.5 group">
+    return `<a href="${href || '/'}" class="flex items-center gap-2.5 group">
       <span class="w-9 h-9 rounded-xl brand-grad text-white flex items-center justify-center shadow-glow group-hover:rotate-6 transition">${icon('gift', 'w-5 h-5')}</span>
       <span class="font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">Skill<span class="gradient-text">Gift</span></span>
     </a>`;
@@ -213,7 +216,26 @@
     requestAnimationFrame(step);
   }
 
+  /** Shrinks a photo in the browser to a square JPEG data URL (keeps uploads tiny). */
+  function resizeImage(file, size) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) return reject(new Error('Please choose an image file.'));
+      if (file.size > 10 * 1024 * 1024) return reject(new Error('That photo is too big (max 10 MB).'));
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = c.height = size;
+        const k = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - k) / 2, (img.height - k) / 2, k, k, 0, 0, size, size);
+        URL.revokeObjectURL(img.src);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => reject(new Error('Could not read that image.'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
   window.SG = {
+    resizeImage,
     CONFIG, CATEGORIES, CATEGORY_META, MINUTE_OPTIONS,
     impactStats, formatHours,
     esc, initials, avatar, timeAgo, categoryChip, toast, confetti, copyText,

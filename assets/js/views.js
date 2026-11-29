@@ -1,857 +1,616 @@
-/* SkillGift app views, shared by the signed-in app (LiveStore) and the demo (DemoStore). */
+/* SkillGift app screens. Shared by the real app (live store) and the demo (demo store). */
 (function () {
   'use strict';
-  const { esc, icon, avatar, categoryChip, timeAgo, CATEGORIES, CATEGORY_META, MINUTE_OPTIONS } = SG;
+  const { esc, icon } = SG;
 
-  const NAV = [
-    { route: 'explore', label: 'Explore', icon: 'home' },
-    { route: 'offer', label: 'Offer', icon: 'gift' },
-    { route: 'request', label: 'Request', icon: 'hand' },
-    { route: 'wall', label: 'Thanks', longLabel: 'Wall of Thanks', icon: 'heart' },
-    { route: 'me', label: 'My Space', icon: 'user' }
-  ];
+  const NAV = {
+    volunteer: [
+      { route: 'browse', label: 'Find work', icon: 'home' },
+      { route: 'mine', label: 'My jobs', icon: 'hand' },
+      { route: 'leaders', label: 'Leaderboard', icon: 'bolt' },
+      { route: 'me', label: 'Profile', icon: 'user' }
+    ],
+    organization: [
+      { route: 'mine', label: 'My posts', icon: 'home' },
+      { route: 'people', label: 'Find volunteers', icon: 'hand' },
+      { route: 'leaders', label: 'Leaderboard', icon: 'bolt' },
+      { route: 'me', label: 'Profile', icon: 'user' }
+    ]
+  };
 
   function createApp({ store, mount, onSignOut }) {
     const isDemo = store.mode === 'demo';
-    const ui = { giftCat: 'All', wallCat: 'All', wallNonprofit: false, busy: false };
-    let route = { name: 'explore', arg: null };
+    const ui = { skill: '', location: '', mySkills: false, board: 'volunteers', draft: null };
+    let route = { name: '', args: [] };
 
-    // ------------------------------------------------------------------ chrome
+    const D = () => store.data();
+    const me = () => store.me || { id: null, role: 'volunteer', name: 'You', skills: [], location: '' };
+    const isOrg = () => me().role === 'organization';
+    const profile = id => D().profiles.find(p => p.id === id);
+    const opp = id => D().opportunities.find(o => o.id === id);
+    const av = (p, size) => SG.avatar(p ? p.name : '?', size, p && p.avatarUrl);
+    const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
+
     mount.innerHTML = `
-      ${isDemo ? `<div id="demo-bar" class="relative z-40 brand-grad text-white"></div>` : ''}
+      ${isDemo ? '<div id="demo-bar" class="relative z-40 brand-grad text-white"></div>' : ''}
       <header class="sticky top-0 z-30 glass border-x-0 border-t-0">
         <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-          ${SG.brand('index.html')}
-          <nav class="hidden md:flex items-center gap-1" aria-label="Main">
-            ${NAV.map(n => `<a href="#${n.route}" data-nav="${n.route}" class="nav-pill">${n.longLabel || n.label}</a>`).join('')}
-          </nav>
-          <div class="flex items-center gap-2">
-            <span id="status-pill"></span>
-            ${SG.themeButton()}
-            <div id="user-slot" class="relative"></div>
-          </div>
+          ${SG.brand('/')}
+          <nav id="nav" class="hidden md:flex items-center gap-1" aria-label="Main"></nav>
+          <div class="flex items-center gap-2">${SG.themeButton()}<div id="user-slot" class="relative"></div></div>
         </div>
       </header>
       <main id="view" class="flex-1 max-w-6xl w-full mx-auto px-4 pt-6 pb-28 md:pb-12"></main>
-      <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 glass border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]" aria-label="Tabs">
-        <div class="flex">${NAV.map(n => `<a href="#${n.route}" data-tab="${n.route}" class="tab-item">${icon(n.icon, 'w-5 h-5')}<span>${n.label}</span></a>`).join('')}</div>
-      </nav>
+      <nav id="tabs" class="md:hidden fixed bottom-0 inset-x-0 z-30 glass border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)]" aria-label="Tabs"></nav>
       <div id="modal-root"></div>`;
     const view = mount.querySelector('#view');
     SG.wireThemeButtons();
 
-    function renderStatus() {
-      const el = mount.querySelector('#status-pill');
-      const ruleChip = `<span class="hidden lg:inline-flex chip chip-slate !py-1" title="Matching uses four open rules. No AI.">⚖️ Open-box matching · no AI</span>`;
-      el.className = 'flex items-center gap-2';
-      el.innerHTML = ruleChip + '<span id="sync-chip"></span>';
-      const sc = el.querySelector('#sync-chip');
-      renderSync(sc);
-    }
-    function renderSync(el) {
+    // ------------------------------------------------------------ chrome
+    function renderChrome() {
+      const items = NAV[me().role] || NAV.volunteer;
+      const active = route.name === 'u' && route.args[0] === me().id ? 'me' : route.name;
+      mount.querySelector('#nav').innerHTML = items.map(n => `<a href="#${n.route}" class="nav-pill ${active === n.route ? 'active' : ''}">${n.label}</a>`).join('');
+      mount.querySelector('#tabs').innerHTML = `<div class="flex">${items.map(n => `<a href="#${n.route}" class="tab-item ${active === n.route ? 'active' : ''}">${icon(n.icon, 'w-5 h-5')}<span>${n.label}</span></a>`).join('')}</div>`;
+      mount.querySelector('#user-slot').innerHTML = `
+        <button data-action="menu" class="flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-3 py-1 hover:bg-slate-900/5 dark:hover:bg-white/10 cursor-pointer" aria-label="Account menu">
+          ${av(me(), 'w-8 h-8 text-[11px]')}<span class="hidden sm:block text-sm font-semibold max-w-[10rem] truncate">${esc(me().name)}</span>
+        </button>
+        <div id="menu" class="hidden absolute right-0 mt-2 w-60 card p-2 z-50">
+          <p class="px-3 pt-1 pb-2 text-xs text-slate-500">${me().role === 'organization' ? 'Organization account' : 'Volunteer account'}</p>
+          <a href="#me" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('user')} My profile & history</a>
+          <a href="#edit" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('spark')} Edit profile</a>
+          ${isDemo ? '' : `<a href="login?mode=signup" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('gift')} Make another account</a>`}
+          <button data-action="sign-out" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer">${icon('logout')} ${isDemo ? 'Leave the demo' : 'Sign out'}</button>
+        </div>`;
       if (isDemo) {
-        el.innerHTML = `<span class="hidden sm:inline-flex chip chip-violet !py-1">${icon('play', 'w-3 h-3')} Demo data</span>`;
-      } else if (store.status === 'live') {
-        el.innerHTML = `<span class="hidden sm:inline-flex chip chip-green !py-1"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Synced</span>`;
-      } else if (store.status === 'error') {
-        el.innerHTML = `<button data-action="retry" class="chip chip-rose !py-1 cursor-pointer" title="${esc(store.lastError || '')}">Offline · retry</button>`;
-      } else {
-        el.innerHTML = `<span class="hidden sm:inline-flex chip chip-amber !py-1">Connecting…</span>`;
+        const vol = me().role === 'volunteer';
+        mount.querySelector('#demo-bar').innerHTML = `
+          <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center gap-2 text-sm">
+            <span class="font-bold flex items-center gap-1.5">${icon('play', 'w-3.5 h-3.5')} Demo</span>
+            <span class="text-white/85 hidden sm:inline">You are <b>${esc(me().name)}</b>. Try both sides:</span>
+            <button data-action="demo-as" data-role="volunteer" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${vol ? 'bg-white text-rose-600' : 'bg-white/15 hover:bg-white/25'}">🙋 Volunteer</button>
+            <button data-action="demo-as" data-role="organization" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer ${!vol ? 'bg-white text-rose-600' : 'bg-white/15 hover:bg-white/25'}">🏢 Organization</button>
+            <span class="flex-1"></span>
+            <button data-action="demo-reset" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 hover:bg-white/25 cursor-pointer">Reset</button>
+            <a href="login?mode=signup" class="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-slate-900/80 hover:bg-slate-900">Sign up for real →</a>
+          </div>`;
       }
     }
 
-    function renderUserSlot() {
-      const slot = mount.querySelector('#user-slot');
-      const me = store.me;
-      slot.innerHTML = `
-        <button data-action="toggle-menu" class="flex items-center gap-2 rounded-full pl-1 pr-1 sm:pr-3 py-1 hover:bg-slate-900/5 dark:hover:bg-white/10 transition cursor-pointer" aria-haspopup="menu">
-          ${avatar(me.name, 'w-8 h-8 text-xs')}
-          <span class="hidden sm:block text-sm font-semibold max-w-[140px] truncate">${esc(me.name)}</span>
-        </button>
-        <div id="user-menu" class="hidden absolute right-0 mt-2 w-64 card p-2 shadow-xl z-50" role="menu">
-          <div class="px-3 py-2">
-            <p class="text-sm font-bold truncate">${esc(me.name)}</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${isDemo ? 'Demo role · ' + esc(me.label || '') : esc(me.email || '')}</p>
-          </div>
-          <div class="h-px bg-slate-200 dark:bg-white/10 my-1"></div>
-          <a href="#me" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('user')} My Space</a>
-          ${isDemo ? `
-            <a href="login.html?mode=signup" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('spark')} Create a real account</a>
-            <a href="index.html" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('logout')} Leave demo</a>`
-          : `
-            <button data-action="edit-profile" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer">${icon('spark')} Edit profile</button>
-            <button data-action="sign-out" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer">${icon('logout')} Sign out</button>`}
-        </div>`;
+    // ------------------------------------------------------------ small parts
+    const chip = (t, tone) => `<span class="chip chip-${tone || 'slate'}">${t}</span>`;
+    const skillChips = (skills, highlight) => (skills || []).map(s => chip(esc(s), highlight && highlight.some(h => SGC.sameText(h, s)) ? 'green' : 'orange')).join(' ');
+    const empty = (text, action) => `<div class="card p-8 text-center"><p class="text-sm text-slate-500 dark:text-slate-400 ${action ? 'mb-4' : ''}">${text}</p>${action || ''}</div>`;
+    const pageHead = (kicker, title, right) => `<div class="flex flex-wrap items-end justify-between gap-3 mb-5"><div><p class="text-xs font-bold uppercase tracking-wider gradient-text">${kicker}</p><h1 class="text-2xl sm:text-3xl font-extrabold">${title}</h1></div>${right || ''}</div>`;
+    const myApp = o => D().applications.find(a => a.opportunityId === o.id && a.volunteerId === me().id);
+    const reviewed = (oid, from, to) => D().reviews.some(r => r.opportunityId === oid && r.fromId === from && r.toId === to);
+
+    function statusChip(o) {
+      const st = SGC.oppState(D(), o);
+      if (o.status === 'done') return chip('✓ Done', 'green');
+      if (st.spotsLeft === 0) return chip('Full', 'slate');
+      if (st.isPast) return chip('Date passed', 'amber');
+      return chip(`${st.spotsLeft} spot${st.spotsLeft > 1 ? 's' : ''} left`, 'violet');
+    }
+    function appChip(a) {
+      if (!a) return '';
+      const map = { pending: a.kind === 'invited' ? ['📩 Invited', 'violet'] : ['⏳ Applied', 'amber'], accepted: ['✅ You\'re in', 'green'], completed: ['🏁 Completed', 'green'], declined: ['Not this time', 'slate'] };
+      const m = map[a.status]; return m ? chip(m[0], m[1]) : '';
     }
 
-    function renderDemoBar() {
-      if (!isDemo) return;
-      const bar = mount.querySelector('#demo-bar');
-      bar.innerHTML = `
-        <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-          <span class="font-bold flex items-center gap-1.5">${icon('play', 'w-3.5 h-3.5')} Demo mode</span>
-          <span class="hidden lg:inline text-white/80">Everything stays in this browser. Pick a role to see each side:</span>
-          <div class="flex gap-1.5 overflow-x-auto max-w-full -mx-1 px-1 order-3 sm:order-none w-full sm:w-auto">
-            ${store.ROLES.map(r => `<button data-action="role" data-id="${r.id}" title="${esc(r.hint)}" class="shrink-0 px-2.5 py-1 rounded-full font-semibold transition cursor-pointer ${r.id === store.me.id ? 'bg-white text-rose-600 shadow' : 'bg-white/15 hover:bg-white/25'}">${esc(r.label)}</button>`).join('')}
-          </div>
-          <div class="ml-auto flex items-center gap-2">
-            <button data-action="reset-demo" class="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 font-semibold cursor-pointer">Reset</button>
-            <a href="login.html?mode=signup" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-900 font-semibold">Sign up for real →</a>
-          </div>
-        </div>`;
-    }
-
-    function setActiveNav() {
-      const top = ['match', 'thank'].includes(route.name) ? 'request' : route.name;
-      mount.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === top));
-      mount.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === top));
-    }
-
-    // ------------------------------------------------------------------ helpers
-    const D = () => store.data;
-    const me = () => store.me;
-    const openRequests = () => D().requests.filter(r => r.status === 'open');
-    const availableGifts = () => D().gifts.filter(g => g.status === 'available');
-    const myThanks = () => D().thanks.filter(t => t.giverId === me().id);
-    const myGifts = () => D().gifts.filter(g => g.userId === me().id);
-    const myRequests = () => D().requests.filter(r => r.userId === me().id);
-    const toComplete = () => D().matches.filter(m => m.status === 'accepted' && m.requesterId === me().id);
-    const pickedMe = () => D().matches.filter(m => m.status === 'accepted' && m.giverId === me().id);
-    const gift = id => D().gifts.find(g => g.id === id);
-    const request = id => D().requests.find(r => r.id === id);
-    const isUnder13 = () => !me().age || me().age < SG.CONFIG.MIN_AGE;
-
-    function greeting() {
-      const h = new Date().getHours();
-      return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    }
-    function sectionTitle(title, sub, right) {
-      return `<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
-        <div><h2 class="text-xl sm:text-2xl font-extrabold">${title}</h2>${sub ? `<p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">${sub}</p>` : ''}</div>${right || ''}</div>`;
-    }
-    function empty(msg, cta) {
-      return `<div class="col-span-full card p-8 text-center"><p class="text-sm text-slate-500 dark:text-slate-400">${msg}</p>${cta ? `<div class="mt-4">${cta}</div>` : ''}</div>`;
-    }
-    function statusChip(status) {
-      const map = { open: 'chip-amber', available: 'chip-green', matched: 'chip-violet', accepted: 'chip-violet', completed: 'chip-slate', cancelled: 'chip-slate' };
-      return `<span class="chip ${map[status] || 'chip-slate'} capitalize">${esc(status)}</span>`;
-    }
-    function loadingSkeleton() {
-      return `<div class="space-y-4"><div class="skeleton h-40"></div><div class="grid md:grid-cols-3 gap-4"><div class="skeleton h-28"></div><div class="skeleton h-28"></div><div class="skeleton h-28"></div></div><div class="grid md:grid-cols-2 gap-4"><div class="skeleton h-44"></div><div class="skeleton h-44"></div></div></div>`;
-    }
-
-    function requestCard(r) {
-      const mine = store.isMine(r);
-      const canManage = store.canManageRequest(r);
-      const meta = CATEGORY_META[r.category] || CATEGORY_META.Other;
-      return `<article class="card card-hover p-5 flex flex-col gap-4">
-        <div class="flex items-start gap-3">
-          <span class="w-11 h-11 shrink-0 rounded-2xl bg-gradient-to-br ${meta.grad} flex items-center justify-center text-xl shadow-sm">${meta.icon}</span>
+    function oppCard(o, opts) {
+      const org = profile(o.orgId);
+      const f = !isOrg() ? SGC.fit(me(), o) : null;
+      const st = SGC.oppState(D(), o);
+      return `<a href="#opp/${o.id}" class="card card-hover p-5 block">
+        <div class="flex items-start gap-3 mb-3">
+          ${av(org, 'w-10 h-10 text-xs')}
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-1.5 mb-1">
-              ${r.isNonprofit ? `<span class="chip chip-green">${icon('shield', 'w-3 h-3')} Nonprofit</span>` : `<span class="chip chip-slate">Community</span>`}
-              <span class="chip chip-orange">${esc(r.category)}</span>
-              ${mine ? `<span class="chip chip-violet">Yours</span>` : ''}
-            </div>
-            <h3 class="font-bold leading-snug">${esc(r.requesterName)}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(org ? org.name : 'Organization')}</p>
+            <h3 class="font-bold leading-snug">${esc(o.title)}</h3>
           </div>
-          <span class="text-xs text-slate-400 shrink-0">${timeAgo(r.createdAt)}</span>
+          ${opts && opts.showApp ? appChip(myApp(o)) : statusChip(o)}
         </div>
-        <p class="text-sm text-slate-600 dark:text-slate-300 flex-1">${esc(r.description)}</p>
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">⏱ ${r.minutes} min</span>
-          ${canManage
-            ? `<a href="#match/${r.id}" class="btn btn-primary btn-sm !px-4 !py-2">${icon('bolt', 'w-3.5 h-3.5')} Find top 3 matches</a>`
-            : `<a href="#offer/${encodeURIComponent(r.category)}" class="btn btn-ghost btn-sm !px-4 !py-2">I can help ${icon('arrow', 'w-3.5 h-3.5')}</a>`}
-        </div>
-      </article>`;
+        <p class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-1 mb-3">
+          <span>📅 ${esc(SGC.fmtDate(o.startsAt))}</span><span>📍 ${esc(o.location || 'Anywhere')}</span><span>⏱️ ${o.hours} h</span>
+        </p>
+        <div class="flex flex-wrap gap-1.5">${skillChips(o.skills, f && f.shared)}</div>
+        ${f && (f.shared.length || f.sameCity) ? `<p class="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">✓ ${[f.shared.length ? `${f.shared.length} of your skills` : '', f.sameCity ? 'in your city' : ''].filter(Boolean).join(' · ')}</p>` : ''}
+        ${isOrg() && o.orgId === me().id ? `<p class="mt-3 text-xs text-slate-500">${st.pending.length ? `<b class="text-amber-600">${st.pending.length} waiting for you</b> · ` : ''}${st.accepted.length}/${o.spots} volunteers</p>` : ''}
+      </a>`;
     }
 
-    function giftCard(g, opts) {
-      const o = opts || {};
-      return `<article class="card card-hover p-4 flex flex-col gap-3">
-        <div class="flex items-center gap-3">
-          ${avatar(g.giverName)}
-          <div class="min-w-0 flex-1">
-            <p class="font-bold text-sm truncate">${esc(g.giverName)} ${store.isMine(g) ? '<span class="chip chip-violet ml-1">You</span>' : ''}</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Age ${esc(g.age)} · ${g.minutes} min</p>
+    function personRow(row, extra) {
+      const p = row.profile;
+      return `<div class="card p-4 flex items-center gap-3">
+        ${row.rank ? `<span class="w-8 text-center font-display font-extrabold ${row.rank <= 3 ? 'text-2xl' : 'text-slate-400'}">${row.rank <= 3 ? ['🥇', '🥈', '🥉'][row.rank - 1] : row.rank}</span>` : ''}
+        <a href="#u/${p.id}" class="flex items-center gap-3 min-w-0 flex-1">
+          ${av(p, 'w-11 h-11 text-sm')}
+          <div class="min-w-0">
+            <p class="font-bold truncate">${esc(p.name)} <span class="text-xs font-normal text-slate-400">${row.level.icon} ${row.level.name}</span></p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">📍 ${esc(p.location || '—')} · ${esc(p.skills.slice(0, 3).join(', ') || 'No skills yet')}</p>
           </div>
-          ${o.showStatus ? statusChip(g.status) : categoryChip(g.category)}
+        </a>
+        <div class="text-right shrink-0">
+          <p class="font-display font-extrabold text-lg gradient-text">${row.points}</p>
+          <p class="text-[11px] text-slate-400">${row.jobs.length} job${row.jobs.length === 1 ? '' : 's'}${row.rating ? ` · ★ ${row.rating}` : ''}</p>
         </div>
-        <p class="text-sm text-slate-600 dark:text-slate-300">${esc(g.description)}</p>
-        ${o.manage && g.status === 'available' ? `<div class="flex justify-end"><button data-action="del-gift" data-id="${g.id}" class="btn btn-sm btn-danger-soft">${icon('trash', 'w-3.5 h-3.5')} Remove</button></div>` : ''}
-      </article>`;
-    }
-
-    function thanksCard(t) {
-      return `<article class="card p-5 break-inside-avoid mb-4 relative overflow-hidden">
-        <span class="absolute -top-3 -right-1 text-7xl font-display font-black text-orange-500/10 select-none">”</span>
-        <div class="flex flex-wrap items-center gap-1.5 mb-3">
-          ${categoryChip(t.skill)}
-          ${t.isNonprofit ? `<span class="chip chip-green">Nonprofit</span>` : ''}
-          <span class="text-xs text-slate-400 ml-auto">${timeAgo(t.createdAt)}</span>
-        </div>
-        <p class="text-[15px] leading-relaxed text-slate-800 dark:text-slate-100 mb-4">“${esc(t.note)}”</p>
-        <div class="flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-white/10">
-          ${avatar(t.giverName, 'w-8 h-8 text-[11px]')}
-          <div class="text-xs min-w-0">
-            <p class="font-bold truncate">${esc(t.giverName)} <span class="font-normal text-slate-400">gave ${t.minutes} min</span></p>
-            <p class="text-slate-500 dark:text-slate-400 truncate">Thanked by ${esc(t.requesterName)}</p>
-          </div>
-        </div>
-      </article>`;
-    }
-
-    function attentionCards() {
-      const items = [];
-      toComplete().forEach(m => {
-        const g = gift(m.giftId), r = request(m.requestId);
-        if (!g || !r) return;
-        items.push(`<div class="card p-4 flex flex-col sm:flex-row sm:items-center gap-3 border-orange-300 dark:border-orange-500/40 bg-orange-50/60 dark:bg-orange-500/5">
-          <div class="flex items-center gap-3 flex-1 min-w-0">${avatar(g.giverName)}
-            <div class="min-w-0"><p class="text-sm font-bold">${esc(g.giverName)} is helping with your ${esc(r.category.toLowerCase())} request</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(r.description)}</p></div></div>
-          <a href="#thank/${m.id}" class="btn btn-primary btn-sm !py-2">${icon('heart', 'w-3.5 h-3.5')} Mark done & thank</a>
-        </div>`);
-      });
-      pickedMe().forEach(m => {
-        const r = request(m.requestId);
-        if (!r) return;
-        items.push(`<div class="card p-4 flex items-center gap-3 border-violet-300 dark:border-violet-500/40 bg-violet-50/60 dark:bg-violet-500/5">
-          <span class="text-2xl">🎉</span>
-          <div class="min-w-0"><p class="text-sm font-bold">${esc(r.requesterName)} picked you!</p>
-          <p class="text-xs text-slate-500 dark:text-slate-400">${m.score}% match · ${esc(r.description)}</p></div>
-        </div>`);
-      });
-      return items;
-    }
-
-    // ------------------------------------------------------------------ views
-    function renderExplore() {
-      const stats = SG.impactStats(D().thanks);
-      const reqs = openRequests();
-      const gifts = availableGifts();
-      const counts = Object.fromEntries(CATEGORIES.map(c => [c, gifts.filter(g => g.category === c).length]));
-      const shown = ui.giftCat === 'All' ? gifts : gifts.filter(g => g.category === ui.giftCat);
-      const attn = attentionCards();
-      const isOrg = me().role === 'organization';
-
-      view.innerHTML = `
-        <section class="relative overflow-hidden rounded-3xl brand-grad text-white p-6 sm:p-10 shadow-glow mb-6 animate-fade-up">
-          <div class="blob w-72 h-72 bg-amber-300 -top-20 -right-10 animate-blob"></div>
-          <div class="blob w-64 h-64 bg-fuchsia-400 -bottom-24 left-1/3 animate-blob" style="animation-delay:-5s"></div>
-          <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div class="max-w-xl">
-              <p class="text-sm font-semibold text-white/80 mb-1">${greeting()},</p>
-              <h1 class="text-3xl sm:text-4xl font-extrabold leading-tight mb-2">${esc(me().name)} 👋</h1>
-              <p class="text-white/85">${isOrg ? 'Post a small task and get matched with a student volunteer in seconds.' : 'Turn 30 minutes of what you are good at into real help for a nonprofit.'}</p>
-              <div class="flex flex-wrap gap-3 mt-5">
-                <a href="#${isOrg ? 'request' : 'offer'}" class="btn btn-lg bg-white text-rose-600 hover:bg-orange-50 shadow-lg">${icon(isOrg ? 'hand' : 'gift', 'w-5 h-5')} ${isOrg ? 'Request help' : 'Offer a skill'}</a>
-                <a href="#${isOrg ? 'offer' : 'request'}" class="btn btn-lg bg-white/15 hover:bg-white/25 text-white border border-white/30">${isOrg ? 'Offer a skill' : 'Request help'}</a>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2 sm:gap-3 lg:w-[380px]">
-              ${[['gifts', stats.gifts, 'Gifts given'], ['hours', stats.hours, 'Hours donated'], ['nonprofits', stats.nonprofits, 'Nonprofits helped']].map(([k, v, l]) => `
-                <div class="rounded-2xl bg-white/15 border border-white/20 backdrop-blur p-3 sm:p-4 text-center">
-                  <p class="text-2xl sm:text-3xl font-display font-extrabold" data-count="${v}">${v}</p>
-                  <p class="text-[11px] sm:text-xs text-white/80 font-medium">${l}</p>
-                </div>`).join('')}
-            </div>
-          </div>
-        </section>
-
-        ${isDemo ? demoWalkthrough() : ''}
-
-        ${attn.length ? `<section class="mb-8 space-y-3 animate-fade-up">${sectionTitle('Needs your attention', '')}${attn.join('')}</section>` : ''}
-
-        <section class="mb-10">
-          ${sectionTitle(`Open requests <span class="text-slate-400 font-semibold">${reqs.length}</span>`, 'Nonprofits and students who could use a hand right now.', `<a href="#request" class="btn btn-ghost btn-sm">+ New request</a>`)}
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${reqs.length ? reqs.map(requestCard).join('') : empty('No open requests right now. Post one and see the matching engine work.', `<a href="#request" class="btn btn-primary btn-sm">Post a request</a>`)}
-          </div>
-        </section>
-
-        <section>
-          ${sectionTitle(`Skills on offer <span class="text-slate-400 font-semibold">${gifts.length}</span>`, 'Student volunteers (13+) ready to donate 15 to 60 minutes.')}
-          <div class="flex gap-2 overflow-x-auto pb-2 mb-3 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
-            ${['All', ...CATEGORIES].map(c => `<button data-action="gift-cat" data-cat="${esc(c)}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${ui.giftCat === c ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white' : 'bg-white/70 dark:bg-white/5 border-slate-200 dark:border-white/10 hover:border-orange-300'}">${c === 'All' ? 'All' : CATEGORY_META[c].icon + ' ' + c} <span class="opacity-60">${c === 'All' ? gifts.length : counts[c]}</span></button>`).join('')}
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            ${shown.length ? shown.map(g => giftCard(g)).join('') : empty('No skills in this category yet.', `<a href="#offer/${encodeURIComponent(ui.giftCat)}" class="btn btn-primary btn-sm">Be the first to offer one</a>`)}
-          </div>
-        </section>`;
-      view.querySelectorAll('[data-count]').forEach(el => SG.countUp(el, el.dataset.count));
-    }
-
-    function demoWalkthrough() {
-      const step = (n, title, body, action) => `
-        <li class="flex gap-3">
-          <span class="w-7 h-7 shrink-0 rounded-full brand-grad text-white text-xs font-bold flex items-center justify-center">${n}</span>
-          <div class="flex-1"><p class="text-sm font-bold">${title}</p><p class="text-xs text-slate-500 dark:text-slate-400">${body}</p>${action ? `<div class="mt-1.5">${action}</div>` : ''}</div>
-        </li>`;
-      const r1 = D().requests.find(r => r.status === 'open' && store.canManageRequest(r));
-      return `<section class="card p-5 sm:p-6 mb-8 animate-fade-up">
-        <div class="flex items-center justify-between gap-3 mb-4">
-          <div><p class="text-xs font-bold uppercase tracking-wider gradient-text">60-second judge walkthrough</p>
-          <h2 class="text-lg font-extrabold">Request → open match → thank → impact</h2></div>
-        </div>
-        <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          ${step(1, 'Be the nonprofit', 'Switch to the Riverdale shelter role.', me().id !== 'demo-riverdale' ? `<button data-action="role" data-id="demo-riverdale" class="btn btn-ghost btn-sm">Switch role</button>` : `<span class="chip chip-green">${icon('check', 'w-3 h-3')} Done</span>`)}
-          ${step(2, 'Find matches', 'Score every volunteer with 4 open rules and see the math.', r1 ? `<a href="#match/${r1.id}" class="btn btn-ghost btn-sm">Open matches</a>` : '')}
-          ${step(3, 'Accept & thank', 'Pick the best fit, then mark it done with a note.', '')}
-          ${step(4, 'See the impact', 'Switch to Maya to see her certificate.', `<button data-action="role-go" data-id="demo-maya" data-route="me" class="btn btn-ghost btn-sm">View as Maya</button>`)}
-        </ol>
-      </section>`;
-    }
-
-    function blockedUnder13() {
-      return `<div class="max-w-xl mx-auto card p-8 text-center animate-fade-up">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 flex items-center justify-center mb-4">${icon('shield', 'w-7 h-7')}</div>
-        <h1 class="text-2xl font-extrabold mb-2">${me().age ? 'SkillGift is for ages 13+' : 'Finish your profile first'}</h1>
-        <p class="text-sm text-slate-600 dark:text-slate-300 mb-5">${me().age ? 'For online safety, people under 13 can\'t offer skill gifts. You can still read the Wall of Thanks.' : 'We need your age (13+) before you can offer a skill. It only takes a second.'}</p>
-        <div class="flex justify-center gap-2">
-          ${me().age ? `<a href="#wall" class="btn btn-ghost">See the Wall of Thanks</a>` : `<button data-action="edit-profile" class="btn btn-primary">Complete profile</button>`}
-          ${isDemo ? `<button data-action="role" data-id="demo-maya" class="btn btn-primary">Switch to Maya (16)</button>` : ''}
-        </div>
+        ${extra || ''}
       </div>`;
     }
 
-    function safetyNote() {
-      return `<div class="flex items-start gap-3 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200 mb-5">
-        ${icon('shield', 'w-5 h-5 shrink-0 mt-0.5')}<p>Keep it safe: never share phone numbers, emails or social handles. All matching stays inside SkillGift.</p></div>`;
-    }
-    function catPicker(name, selected) {
-      return `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${CATEGORIES.map(c => `
-        <label class="cursor-pointer">
-          <input type="radio" name="${name}" value="${esc(c)}" class="peer sr-only" ${c === selected ? 'checked' : ''} required>
-          <span class="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2.5 text-sm font-semibold transition peer-checked:border-orange-400 peer-checked:bg-orange-50 peer-checked:text-orange-700 dark:peer-checked:bg-orange-500/10 dark:peer-checked:text-orange-300 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-500">
-            <span>${CATEGORY_META[c].icon}</span>${esc(c)}</span>
-        </label>`).join('')}</div>`;
-    }
-    function minutePicker(name) {
-      return `<div class="grid grid-cols-3 gap-2">${MINUTE_OPTIONS.map(m => `
-        <label class="cursor-pointer"><input type="radio" name="${name}" value="${m}" class="peer sr-only" ${m === 30 ? 'checked' : ''}>
-        <span class="block text-center rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2.5 text-sm font-semibold transition peer-checked:border-orange-400 peer-checked:bg-orange-50 peer-checked:text-orange-700 dark:peer-checked:bg-orange-500/10 dark:peer-checked:text-orange-300">${m} min</span></label>`).join('')}</div>`;
+    function filterBar(skills, locs, withMine) {
+      return `<div class="card p-3 mb-5 flex flex-col sm:flex-row gap-2 sm:items-center">
+        <select data-filter="skill" class="input sm:max-w-[14rem]" aria-label="Skill"><option value="">All skills</option>${skills.map(s => `<option ${SGC.sameText(s, ui.skill) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+        <select data-filter="location" class="input sm:max-w-[12rem]" aria-label="Location"><option value="">All locations</option>${locs.map(l => `<option ${SGC.sameText(l, ui.location) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+        ${withMine ? `<label class="flex items-center gap-2 text-sm font-semibold px-2 cursor-pointer"><input type="checkbox" data-filter="mine" class="w-4 h-4 accent-orange-500" ${ui.mySkills ? 'checked' : ''}> Only my skills</label>` : ''}
+        ${ui.skill || ui.location || ui.mySkills ? '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear</button>' : ''}
+      </div>`;
     }
 
-    function renderOffer() {
-      if (isUnder13()) { view.innerHTML = blockedUnder13(); return; }
-      const preCat = CATEGORIES.includes(route.arg) ? route.arg : 'Design';
+    // ------------------------------------------------------------ volunteer: find work
+    function renderBrowse() {
+      const invites = D().applications.filter(a => a.volunteerId === me().id && a.kind === 'invited' && a.status === 'pending').map(a => opp(a.opportunityId)).filter(Boolean);
+      let list = D().opportunities.filter(o => o.status === 'open' && !SGC.oppState(D(), o).isPast && !myApp(o));
+      if (ui.skill) list = list.filter(o => o.skills.some(s => SGC.sameText(s, ui.skill)));
+      if (ui.location) list = list.filter(o => SGC.sameText(o.location, ui.location));
+      if (ui.mySkills) list = list.filter(o => SGC.fit(me(), o).shared.length);
+      list.sort((a, b) => SGC.fit(me(), b).score - SGC.fit(me(), a).score || new Date(a.startsAt) - new Date(b.startsAt));
       view.innerHTML = `
-        <div class="max-w-2xl mx-auto animate-fade-up">
-          <div class="flex items-start justify-between gap-3 mb-2">
-            <div><p class="text-xs font-bold uppercase tracking-wider gradient-text">Give</p><h1 class="text-3xl font-extrabold">Offer a skill gift</h1></div>
-            <button data-action="autofill-offer" type="button" class="btn btn-ghost btn-sm">${icon('spark', 'w-3.5 h-3.5')} Sample</button>
-          </div>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Share 15 to 60 minutes of something you enjoy. Nonprofits find you through the matching engine.</p>
-          ${safetyNote()}
-          <form id="offer-form" class="card p-6 space-y-5">
-            <div class="flex items-center gap-3 rounded-xl bg-slate-50 dark:bg-white/5 p-3">
-              ${avatar(me().name)}
-              <div class="text-sm"><p class="font-bold">${esc(me().name)}</p><p class="text-xs text-slate-500 dark:text-slate-400">Posting as you · age ${esc(me().age)}</p></div>
-            </div>
-            <div><span class="label">Skill category</span>${catPicker('category', preCat)}</div>
-            <div><span class="label">Time you can give</span>${minutePicker('minutes')}</div>
-            <div><label class="label" for="offer-desc">What can you help with?</label>
-              <textarea id="offer-desc" name="description" rows="3" required maxlength="240" class="input" placeholder="e.g. I can design an adoption flyer or social graphic for a local shelter."></textarea></div>
-            <button type="submit" class="btn btn-primary btn-lg w-full">${icon('gift', 'w-5 h-5')} Publish my skill gift</button>
-          </form>
-        </div>`;
+        ${pageHead('Volunteer', 'Find a way to help')}
+        ${!me().skills.length ? `<div class="card p-4 mb-5 flex flex-wrap items-center gap-3 border-orange-300"><span class="text-2xl">👋</span><p class="text-sm flex-1">Add your skills and city so we can show the best matches first.</p><a href="#edit" class="btn btn-primary btn-sm">Add my skills</a></div>` : ''}
+        ${invites.length ? `<h2 class="font-bold mb-3">📩 You're invited</h2><div class="grid md:grid-cols-2 gap-4 mb-8">${invites.map(o => oppCard(o, { showApp: true })).join('')}</div>` : ''}
+        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D()), true)}
+        <p class="text-xs text-slate-500 mb-3">${list.length} open opportunit${list.length === 1 ? 'y' : 'ies'} · best matches for your skills and city first · ones you applied to are in My jobs</p>
+        <div class="grid md:grid-cols-2 gap-4">${list.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('Nothing matches these filters right now.', '<button data-action="clear-filters" class="btn btn-ghost btn-sm">Clear filters</button>')}</div>`}</div>`;
     }
 
-    function renderRequest() {
-      const defaultName = me().orgName || (me().role === 'organization' ? me().name : '');
+    // ------------------------------------------------------------ volunteer: my jobs
+    function renderMyJobs() {
+      const mine = D().applications.filter(a => a.volunteerId === me().id);
+      const pick = fn => mine.filter(fn).map(a => opp(a.opportunityId)).filter(Boolean);
+      const invited = pick(a => a.kind === 'invited' && a.status === 'pending');
+      const applied = pick(a => a.kind === 'applied' && a.status === 'pending');
+      const upcoming = pick(a => a.status === 'accepted');
+      const done = pick(a => a.status === 'completed');
+      const s = SGC.statsFor(D(), me().id);
+      const toReview = done.filter(o => !reviewed(o.id, me().id, o.orgId));
+      const section = (title, items, hint) => items.length ? `<h2 class="font-bold mt-8 mb-3">${title}</h2>${hint ? `<p class="text-xs text-slate-500 -mt-2 mb-3">${hint}</p>` : ''}<div class="grid md:grid-cols-2 gap-4">${items.map(o => oppCard(o, { showApp: true })).join('')}</div>` : '';
       view.innerHTML = `
-        <div class="max-w-2xl mx-auto animate-fade-up">
-          <div class="flex items-start justify-between gap-3 mb-2">
-            <div><p class="text-xs font-bold uppercase tracking-wider gradient-text">Ask</p><h1 class="text-3xl font-extrabold">Request help</h1></div>
-            <button data-action="autofill-request" type="button" class="btn btn-ghost btn-sm">${icon('spark', 'w-3.5 h-3.5')} Sample</button>
-          </div>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Describe one small task. You'll see your top 3 volunteer matches instantly.</p>
-          ${safetyNote()}
-          <form id="request-form" class="card p-6 space-y-5">
-            <div><label class="label" for="req-name">Organization or your name</label>
-              <input id="req-name" name="requesterName" required maxlength="60" class="input" value="${esc(defaultName || me().name)}" placeholder="e.g. Riverdale Animal Shelter"></div>
-            <label class="flex items-start gap-3 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 p-3.5 cursor-pointer">
-              <input id="req-np" name="isNonprofit" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-600" ${me().role === 'organization' ? (me().isNonprofit ? 'checked' : '') : 'checked'}>
-              <span><span class="text-sm font-semibold text-emerald-900 dark:text-emerald-200">This is for a nonprofit or community group</span>
-              <span class="block text-xs text-emerald-700 dark:text-emerald-400">Adds a Nonprofit badge to your request and thank-you card.</span></span>
-            </label>
-            <div><span class="label">What kind of help?</span>${catPicker('category', 'Design')}</div>
-            <div><span class="label">How long should it take?</span>${minutePicker('minutes')}</div>
-            <div><label class="label" for="req-desc">What do you need?</label>
-              <textarea id="req-desc" name="description" rows="3" required maxlength="240" class="input" placeholder="e.g. We need a bright adoption flyer for our weekend shelter event."></textarea>
-              <div class="flex flex-wrap items-center gap-2 mt-2">
-                <button type="button" data-action="suggest-cat" class="btn btn-sm btn-ghost">🔎 Pick category from my words</button>
-                <span id="cat-hint" class="text-xs text-slate-500 dark:text-slate-400"></span>
-              </div></div>
-            <button type="submit" class="btn btn-primary btn-lg w-full">${icon('bolt', 'w-5 h-5')} Post & find my top 3 matches</button>
-          </form>
-        </div>`;
+        ${pageHead('Volunteer', 'My jobs', '<a href="#browse" class="btn btn-primary btn-sm">Find more work</a>')}
+        ${statsStrip([[s.points, 'points'], [`${s.level.icon} ${s.level.name}`, 'level'], [SGC.rankOf(D(), me().id) ? '#' + SGC.rankOf(D(), me().id) : '—', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given']])}
+        ${toReview.length ? `<div class="card p-4 mt-5 flex flex-wrap items-center gap-3"><span class="text-2xl">⭐</span><p class="text-sm flex-1">Rate the organizations you helped. It helps other volunteers.</p>${toReview.map(o => `<a href="#review/${o.id}/${o.orgId}" class="btn btn-ghost btn-sm">Review ${esc(profile(o.orgId) ? profile(o.orgId).name : '')}</a>`).join('')}</div>` : ''}
+        ${section('📩 Invitations', invited, 'An organization asked for you. Open one to accept or decline.')}
+        ${section('✅ Coming up', upcoming)}
+        ${section('⏳ Waiting for an answer', applied)}
+        ${section('🏁 History', done)}
+        ${!mine.length ? `<div class="mt-6">${empty('No jobs yet. Find something that fits your skills and apply in one tap.', '<a href="#browse" class="btn btn-primary btn-sm">Find work</a>')}</div>` : ''}`;
     }
 
-    let matchToken = 0;
-    function matchCard(r, m, i, canManage) {
-      return `
-          <article class="card p-5 sm:p-6 ${i === 0 ? 'ring-2 ring-orange-400 shadow-glow' : ''} animate-fade-up" style="animation-delay:${i * 90}ms">
-            <div class="flex flex-col sm:flex-row gap-5">
-              <div class="flex sm:flex-col items-center gap-3 sm:w-28 shrink-0">
-                <div class="score-ring w-20 h-20 rounded-full p-1.5" style="--p:${m.score}">
-                  <div class="w-full h-full rounded-full bg-white dark:bg-ink flex flex-col items-center justify-center">
-                    <span class="text-xl font-display font-extrabold">${m.score}</span><span class="text-[10px] font-semibold text-slate-400 -mt-1">% match</span>
-                  </div>
-                </div>
-                ${i === 0 ? `<span class="chip brand-grad text-white">★ Best fit</span>` : `<span class="chip chip-slate">#${i + 1}</span>`}
-              </div>
-              <div class="flex-1 min-w-0 space-y-3">
-                <div class="flex items-center gap-3">${avatar(m.gift.giverName, 'w-10 h-10 text-sm')}
-                  <div><h3 class="font-bold">${esc(m.gift.giverName)}</h3><p class="text-xs text-slate-500 dark:text-slate-400">Age ${esc(m.gift.age)} · ${esc(m.gift.category)} · ${m.gift.minutes} min</p></div></div>
-                <p class="text-sm text-slate-700 dark:text-slate-300">${highlight(m.gift.description, m)}</p>
-                <div data-explain="${i}" class="text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg px-3 py-2">💡 ${esc(m.reason)}</div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                  ${m.breakdown.map(b => `
-                    <div><div class="flex justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"><span class="truncate">${esc(b.label)}</span><span>${b.points}/${b.max}</span></div>
-                    <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full brand-grad rounded-full" style="width:${Math.round(b.points / b.max * 100)}%"></div></div>
-                    <p class="text-[10px] text-slate-400 mt-1 leading-tight">${esc(b.why)}</p></div>`).join('')}
-                </div>
-              </div>
-              <div class="sm:self-center">
-                ${canManage ? `<button data-action="accept" data-req="${r.id}" data-gift="${m.gift.id}" data-score="${m.score}" data-reason="${esc(m.reason)}" class="btn ${i === 0 ? 'btn-primary' : 'btn-dark'} w-full sm:w-auto">${icon('check')} Accept</button>` : ''}
-              </div>
-            </div>
-          </article>`;
+    function statsStrip(items) {
+      return `<div class="card p-4 grid grid-cols-2 sm:grid-cols-${items.length > 4 ? 5 : items.length} gap-3 text-center">${items.map(([v, l]) => `<div><p class="text-2xl font-display font-extrabold gradient-text">${esc(v)}</p><p class="text-xs text-slate-500 dark:text-slate-400">${l}</p></div>`).join('')}</div>`;
     }
 
-    function highlight(text, m) {
-      const keys = new Set([...(m.matchedWords || []), ...(m.relatedWords || []).map(p => p[1])]);
-      return esc(text).replace(/[A-Za-z][A-Za-z-]*/g, w => keys.has(SG_MATCH.words(w)[0]) ? `<mark class="bg-amber-100 dark:bg-amber-500/20 text-inherit rounded px-0.5">${w}</mark>` : w);
-    }
-
-    function howItWorks() {
-      const W = SG_MATCH.WEIGHTS;
-      const step = (n, title, body) => `<li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full brand-grad text-white text-[11px] font-bold flex items-center justify-center">${n}</span><div><p class="text-sm font-bold">${title}</p><p class="text-xs text-slate-500 dark:text-slate-400">${body}</p></div></li>`;
-      return `<details class="card p-5 mt-6 group">
-        <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
-          <span class="text-sm font-bold flex items-center gap-2">⚖️ How the score is worked out (no AI)</span>
-          <span class="text-xs text-slate-400 group-open:rotate-180 transition">▼</span>
-        </summary>
-        <ol class="mt-4 space-y-3">
-          ${step(1, `Skill fit · up to ${W.skill}`, 'Full points when the volunteer offers the same kind of help the nonprofit asked for.')}
-          ${step(2, `Word match · up to ${W.words}`, 'Every word the request and the gift share earns 10. Related words from our hand-made word list (flyer ≈ poster, pantry ≈ food) earn 5. Matching words are highlighted.')}
-          ${step(3, `Time fit · up to ${W.time}`, 'Full points when the volunteer offers at least as many minutes as the task needs.')}
-          ${step(4, `Fairness · up to ${W.fair}`, 'Volunteers who haven\'t been thanked yet get a boost, so the same people don\'t win every time.')}
-        </ol>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-4">No AI or machine learning is used anywhere in SkillGift. The same request always gives the same ranking, and the whole algorithm is about 150 lines in <code>assets/js/match.js</code>.</p>
-      </details>`;
-    }
-
-    function renderMatch() {
-      const r = request(route.arg);
-      if (!r) {
-        view.innerHTML = `<div class="max-w-xl mx-auto">${empty('That request could not be found. It may have been removed.', `<a href="#explore" class="btn btn-primary btn-sm">Back to Explore</a>`)}</div>`;
-        return;
-      }
-      const canManage = store.canManageRequest(r);
-      const activeMatch = D().matches.find(m => m.requestId === r.id && m.status === 'accepted');
-      const meta = CATEGORY_META[r.category] || CATEGORY_META.Other;
-
+    // ------------------------------------------------------------ organization: my posts
+    function renderMyPosts() {
+      const posts = D().opportunities.filter(o => o.orgId === me().id).sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
+      const todo = [];
+      posts.forEach(o => {
+        const st = SGC.oppState(D(), o);
+        if (o.status === 'open' && st.pending.some(a => a.kind === 'applied')) todo.push(`<a href="#opp/${o.id}" class="btn btn-ghost btn-sm">🙋 ${st.pending.filter(a => a.kind === 'applied').length} new applicant(s): ${esc(o.title)}</a>`);
+        if (o.status === 'open' && st.isPast && st.accepted.length) todo.push(`<a href="#opp/${o.id}" class="btn btn-ghost btn-sm">🏁 Mark done: ${esc(o.title)}</a>`);
+        if (o.status === 'done') st.apps.filter(a => a.status === 'completed' && !reviewed(o.id, me().id, a.volunteerId)).forEach(a => todo.push(`<a href="#review/${o.id}/${a.volunteerId}" class="btn btn-ghost btn-sm">⭐ Review ${esc(profile(a.volunteerId) ? profile(a.volunteerId).name : '')}</a>`));
+      });
+      const open = posts.filter(o => o.status === 'open'), done = posts.filter(o => o.status === 'done');
+      const s = SGC.statsFor(D(), me().id);
       view.innerHTML = `
-        <div class="max-w-3xl mx-auto">
-          <a href="#explore" class="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white mb-4">← Explore</a>
-          <div class="card p-5 sm:p-6 mb-6 flex items-start gap-4">
-            <span class="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br ${meta.grad} flex items-center justify-center text-2xl">${meta.icon}</span>
-            <div class="min-w-0">
-              <div class="flex flex-wrap gap-1.5 mb-1">${r.isNonprofit ? '<span class="chip chip-green">Nonprofit</span>' : ''}<span class="chip chip-orange">${esc(r.category)}</span><span class="chip chip-slate">${r.minutes} min</span>${statusChip(r.status)}</div>
-              <h1 class="text-xl sm:text-2xl font-extrabold">Top matches for ${esc(r.requesterName)}</h1>
-              <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">“${esc(r.description)}”</p>
-            </div>
-          </div>
-          ${!canManage && r.status === 'open' ? `<div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 p-3 text-sm mb-4">Only ${esc(r.requesterName)} can accept a match for this request. You're seeing a preview.</div>` : ''}
-          <div id="engine-line" class="flex flex-wrap items-center gap-2 mb-3 text-xs"></div>
-          <div id="match-results" class="space-y-4">
-            ${r.status !== 'open' ? `<div class="card p-6 text-center"><p class="text-sm mb-3">This request is <strong>${esc(r.status)}</strong>.</p>
-              ${activeMatch && store.canManageMatch(activeMatch) ? `<a href="#thank/${activeMatch.id}" class="btn btn-primary btn-sm">Mark done & say thanks</a>` : `<a href="#explore" class="btn btn-ghost btn-sm">Back to Explore</a>`}</div>`
-            : `<div class="card p-6 flex items-center gap-3"><span class="w-5 h-5 border-2 border-fuchsia-500 border-t-transparent rounded-full animate-spin"></span><span class="text-sm font-semibold">Ranking volunteers…</span></div><div class="skeleton h-40"></div><div class="skeleton h-40"></div>`}
-          </div>
-          <div id="how-slot"></div>
-        </div>`;
-      if (r.status !== 'open') return;
-
-      const token = ++matchToken;
-      (async () => {
-        const t0 = performance.now();
-        const results = SG_MATCH.rank(r, D().gifts, { excludeUserId: me().id, thanks: D().thanks });
-        const ms = Math.max(1, Math.round(performance.now() - t0));
-        if (token !== matchToken || route.name !== 'match') return;
-        const box = view.querySelector('#match-results');
-        view.querySelector('#engine-line').innerHTML = `<span class="chip chip-orange">⚖️ Open-box rules</span><span class="chip chip-slate">${D().gifts.filter(g => g.status === 'available').length} gifts scored in ${ms} ms</span><span class="chip chip-slate">No AI · same input, same result</span>`;
-        view.querySelector('#how-slot').innerHTML = howItWorks();
-        if (!results.length) {
-          box.innerHTML = empty('No volunteers are available right now. Check back soon, or offer a skill yourself.', `<a href="#offer" class="btn btn-primary btn-sm">Offer a skill</a>`);
-          return;
-        }
-        box.innerHTML = results.map((m, i) => matchCard(r, m, i, canManage)).join('');
-      })();
+        ${pageHead('Organization', 'My posts', `<a href="#post" class="btn btn-primary">${icon('bolt')} Post an opportunity</a>`)}
+        ${statsStrip([[open.length, 'open posts'], [done.length, 'jobs done'], [s.helpers, 'volunteers helped'], [s.rating ? '★ ' + s.rating : '—', 'your rating']])}
+        ${todo.length ? `<div class="card p-4 mt-5"><p class="font-bold text-sm mb-2">Needs your attention</p><div class="flex flex-wrap gap-2">${todo.join('')}</div></div>` : ''}
+        <h2 class="font-bold mt-8 mb-3">Open</h2>
+        <div class="grid md:grid-cols-2 gap-4">${open.map(o => oppCard(o)).join('') || `<div class="md:col-span-2">${empty('No open posts. Say what you need, when and where, and how many people.', '<a href="#post" class="btn btn-primary btn-sm">Post an opportunity</a>')}</div>`}</div>
+        ${done.length ? `<h2 class="font-bold mt-8 mb-3">Finished</h2><div class="grid md:grid-cols-2 gap-4">${done.map(o => oppCard(o)).join('')}</div>` : ''}`;
     }
-    function renderThank() {
-      const m = D().matches.find(x => x.id === route.arg);
-      const g = m && gift(m.giftId), r = m && request(m.requestId);
-      if (!m || !g || !r) {
-        view.innerHTML = `<div class="max-w-xl mx-auto">${empty('No active match here. Accept a match first, then come back to say thanks.', `<a href="#explore" class="btn btn-primary btn-sm">Back to Explore</a>`)}</div>`;
-        return;
+
+    // ------------------------------------------------------------ organization: find volunteers
+    function renderPeople() {
+      const rows = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location });
+      const openPosts = D().opportunities.filter(o => o.orgId === me().id && o.status === 'open');
+      view.innerHTML = `
+        ${pageHead('Organization', 'Find volunteers')}
+        <p class="text-sm text-slate-600 dark:text-slate-300 -mt-3 mb-4">Filter by skill or city, then invite someone to one of your open posts.</p>
+        ${filterBar(SGC.skillsInUse(D()), SGC.locations(D()), false)}
+        <div class="space-y-3">${rows.map(r => personRow({ ...r, rank: 0 }, openPosts.length ? `<button data-action="invite-open" data-id="${r.profile.id}" class="btn btn-dark btn-sm shrink-0">Invite</button>` : '')).join('') || empty('No volunteers match these filters.')}</div>
+        ${!openPosts.length ? `<p class="text-xs text-slate-500 mt-4">Post an opportunity first to invite people.</p>` : ''}`;
+    }
+
+    function openInviteModal(vid) {
+      const v = profile(vid);
+      const posts = D().opportunities.filter(o => o.orgId === me().id && o.status === 'open');
+      modal(`<h2 class="text-lg font-extrabold mb-1">Invite ${esc(v.name)}</h2><p class="text-sm text-slate-500 mb-4">Pick one of your open posts. They can accept or decline.</p>
+        <div class="space-y-2">${posts.map(o => {
+          const already = D().applications.some(a => a.opportunityId === o.id && a.volunteerId === vid);
+          const f = SGC.fit(v, o);
+          return `<button data-action="invite" data-opp="${o.id}" data-id="${vid}" ${already ? 'disabled' : ''} class="w-full text-left card p-3 hover:border-orange-300 cursor-pointer disabled:opacity-50">
+            <p class="font-semibold text-sm">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))}${f.shared.length ? ` · ✓ ${f.shared.length} matching skill(s)` : ''}${already ? ' · already on it' : ''}</p></button>`;
+        }).join('')}</div>`);
+    }
+
+    // ------------------------------------------------------------ leaderboard
+    function renderLeaders() {
+      const P = SGC.POINTS;
+      let body;
+      if (ui.board === 'organizations') {
+        const orgs = D().profiles.filter(p => p.role === 'organization')
+          .filter(p => !ui.location || SGC.sameText(p.location, ui.location))
+          .map(p => ({ p, s: SGC.statsFor(D(), p.id) }))
+          .sort((a, b) => (b.s.rating || 0) - (a.s.rating || 0) || b.s.helpers - a.s.helpers);
+        body = orgs.map(({ p, s }) => `<a href="#u/${p.id}" class="card card-hover p-4 flex items-center gap-3">${av(p, 'w-11 h-11 text-sm')}
+          <div class="min-w-0 flex-1"><p class="font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">📍 ${esc(p.location || '—')} · ${s.done.length} jobs done · ${s.helpers} volunteers helped</p></div>
+          <div class="text-right"><p class="font-bold text-amber-500">${s.rating ? '★ ' + s.rating : '—'}</p><p class="text-[11px] text-slate-400">${s.received.length} review(s)${s.difficulty ? ` · toughness ${s.difficulty}/5` : ''}</p></div></a>`).join('');
+      } else {
+        body = SGC.leaderboard(D(), { skill: ui.skill, location: ui.location }).map(r => personRow(r)).join('');
       }
-      if (m.status !== 'accepted' || !store.canManageMatch(m)) {
-        view.innerHTML = `<div class="max-w-xl mx-auto">${empty(m.status === 'completed' ? 'This gift is complete and the thank-you is on the wall. 🎉' : 'Only the requester can complete this match.', `<a href="#wall" class="btn btn-primary btn-sm">See the Wall of Thanks</a>`)}</div>`;
-        return;
+      view.innerHTML = `
+        ${pageHead('Leaderboard', 'Who is giving the most?')}
+        <div class="card p-4 mb-5 grid sm:grid-cols-3 gap-3 text-sm">
+          <div><b>+${P.perJob}</b> for every finished job</div>
+          <div><b>+${P.perHour}</b> for every hour given</div>
+          <div><b>+${P.perStar}</b> for every ⭐ an organization gives you</div>
+          <p class="sm:col-span-3 text-xs text-slate-500">${SGC.LEVELS.map(l => `${l.icon} ${l.name} ${l.min}+`).join(' · ')}</p>
+        </div>
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-white/10 p-1 mb-4">
+          ${['volunteers', 'organizations'].map(b => `<button data-action="board" data-board="${b}" class="px-4 py-1.5 rounded-lg text-sm font-semibold cursor-pointer ${ui.board === b ? 'bg-white dark:bg-ink shadow' : 'text-slate-500'}">${b === 'volunteers' ? 'Volunteers' : 'Organizations'}</button>`).join('')}
+        </div>
+        ${filterBar(ui.board === 'volunteers' ? SGC.skillsInUse(D()) : [], SGC.locations(D()), false)}
+        <div class="space-y-3">${body || empty('Nobody here yet.')}</div>`;
+    }
+
+    // ------------------------------------------------------------ opportunity detail
+    function renderOpp(id) {
+      const o = opp(id);
+      if (!o) { view.innerHTML = empty('This opportunity was removed.', '<a href="#" class="btn btn-ghost btn-sm">Back</a>'); return; }
+      const org = profile(o.orgId);
+      const owner = o.orgId === me().id;
+      const st = SGC.oppState(D(), o);
+      const a = myApp(o);
+      const f = !isOrg() ? SGC.fit(me(), o) : null;
+      let action = '';
+      if (!isOrg()) {
+        if (!a) action = o.status === 'open' && !st.isPast && st.spotsLeft > 0
+          ? `<button data-action="apply" data-id="${o.id}" class="btn btn-primary btn-lg w-full">${icon('hand', 'w-5 h-5')} Apply</button><p class="text-xs text-slate-500 mt-2 text-center">${esc(org ? org.name : 'They')} will accept or decline.</p>`
+          : `<p class="text-sm text-slate-500">This one isn't taking applications.</p>`;
+        else if (a.status === 'pending' && a.kind === 'invited') action = `<p class="font-bold mb-3">📩 ${esc(org.name)} invited you!</p><div class="flex gap-2"><button data-action="respond" data-id="${a.id}" data-accept="1" class="btn btn-success flex-1">Accept</button><button data-action="respond" data-id="${a.id}" data-accept="0" class="btn btn-ghost flex-1">Decline</button></div>`;
+        else if (a.status === 'pending') action = `<p class="font-bold mb-1">⏳ You applied</p><p class="text-sm text-slate-500 mb-3">Waiting for ${esc(org.name)} to answer.</p><button data-action="withdraw" data-id="${a.id}" class="btn btn-ghost btn-sm">Withdraw</button>`;
+        else if (a.status === 'accepted') action = `<p class="font-bold mb-1">✅ You're in!</p><p class="text-sm text-slate-500">Be there ${esc(SGC.fmtDate(o.startsAt))} at ${esc(o.location || 'the address they share')}. After the job, ${esc(org.name)} marks it done and you get your points.</p>`;
+        else if (a.status === 'completed') action = `<p class="font-bold mb-3">🏁 Done. Thank you!</p>${reviewed(o.id, me().id, o.orgId) ? chip('You reviewed this', 'green') : `<a href="#review/${o.id}/${o.orgId}" class="btn btn-primary w-full">⭐ Review ${esc(org.name)}</a>`}`;
+        else action = `<p class="text-sm text-slate-500">This one didn't work out. There are plenty more!</p>`;
       }
-      const cat = g.category.toLowerCase();
-      const presets = {
-        '🦃 Thanksgiving': `This Thanksgiving, ${r.requesterName} is thankful for ${g.giverName}! Your ${g.minutes} minutes of ${cat} help gave our team something real to be grateful for.`,
-        'Nonprofit impact': `Huge thanks to ${g.giverName} for donating ${g.minutes} minutes of ${cat} help to ${r.requesterName}! Gifts like yours keep small teams moving.`,
-        'Warm & heartfelt': `Thank you so much, ${g.giverName}! Your ${g.minutes} minutes of ${cat} help meant the world to us and made a real difference today.`,
-        'Short & cheerful': `You rock, ${g.giverName}! Thanks for sharing your ${cat} skills. Fast, thoughtful and genuinely helpful!`
+      const people = st.apps.filter(x => x.status !== 'declined');
+      const personLine = x => {
+        const p = profile(x.volunteerId); if (!p) return '';
+        const s = SGC.statsFor(D(), p.id), pf = SGC.fit(p, o);
+        let btns = '';
+        if (owner && x.status === 'pending' && x.kind === 'applied') btns = `<button data-action="respond" data-id="${x.id}" data-accept="1" class="btn btn-success btn-sm" ${st.spotsLeft ? '' : 'disabled'}>Accept</button><button data-action="respond" data-id="${x.id}" data-accept="0" class="btn btn-ghost btn-sm">Decline</button>`;
+        else if (owner && x.status === 'pending') btns = `<span class="chip chip-violet">Invite sent</span><button data-action="withdraw" data-id="${x.id}" class="btn btn-ghost btn-sm">Cancel</button>`;
+        else if (x.status === 'accepted') btns = chip('✅ Going', 'green');
+        else if (x.status === 'completed') btns = owner && !reviewed(o.id, me().id, p.id) ? `<a href="#review/${o.id}/${p.id}" class="btn btn-primary btn-sm">⭐ Review</a>` : chip('🏁 Done', 'green');
+        else btns = x.kind === 'invited' ? chip('Invited', 'violet') : chip('Applied', 'amber');
+        return `<div class="flex items-center gap-3 py-3 border-t border-slate-100 dark:border-white/10 first:border-0">
+          <a href="#u/${p.id}" class="flex items-center gap-3 min-w-0 flex-1">${av(p, 'w-9 h-9 text-xs')}<div class="min-w-0"><p class="text-sm font-bold truncate">${esc(p.name)}</p><p class="text-xs text-slate-500 truncate">${s.level.icon} ${s.points} pts${s.rating ? ` · ★ ${s.rating}` : ''}${pf.shared.length ? ` · ✓ ${pf.shared.length}/${o.skills.length} skills` : ''}</p></div></a>
+          <div class="flex items-center gap-1.5 shrink-0">${btns}</div></div>`;
       };
+      const reviews = D().reviews.filter(r => r.opportunityId === o.id);
+      const comments = D().comments.filter(c => c.opportunityId === o.id);
       view.innerHTML = `
-        <div class="max-w-2xl mx-auto animate-fade-up">
-          <div class="flex items-start justify-between gap-3 mb-5">
-            <div><p class="text-xs font-bold uppercase tracking-wider gradient-text">Close the loop</p><h1 class="text-3xl font-extrabold">Mark done & say thanks</h1></div>
-            <button data-action="undo" data-id="${m.id}" class="btn btn-ghost btn-sm">${icon('undo', 'w-3.5 h-3.5')} Undo match</button>
-          </div>
-          <div class="card p-5 mb-5 flex items-center gap-4">
-            ${avatar(g.giverName, 'w-12 h-12 text-sm')}
-            <div class="text-2xl text-slate-300">→</div>
-            ${avatar(r.requesterName, 'w-12 h-12 text-sm')}
-            <div class="min-w-0 flex-1 ml-1">
-              <p class="text-sm font-bold truncate">${esc(g.giverName)} helped ${esc(r.requesterName)}</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${esc(g.category)} · ${g.minutes} min · ${m.score}% match</p>
-            </div>
-          </div>
-          <form id="thank-form" data-match="${m.id}" class="card p-6 space-y-4">
-            <div><span class="label">Start from a template, then make it yours</span>
-              <div class="flex flex-wrap gap-2">${Object.keys(presets).map(k => `<button type="button" data-action="preset" data-text="${esc(presets[k])}" class="btn btn-ghost btn-sm">${esc(k)}</button>`).join('')}</div></div>
-            <div><label class="label" for="thank-note">Your thank-you note</label>
-              <textarea id="thank-note" name="note" rows="4" required maxlength="300" class="input">${esc(presets['🦃 Thanksgiving'])}</textarea></div>
-            <div><label class="label" for="thank-impact">What changed because of their help? <span class="font-normal text-slate-400">(optional, makes the note personal)</span></label>
-              <div class="flex gap-2"><input id="thank-impact" maxlength="80" class="input flex-1" placeholder="e.g. 6 pups found foster homes"><button type="button" data-action="add-impact" class="btn btn-ghost btn-sm shrink-0">Add to note</button></div></div>
-            <button type="submit" class="btn btn-primary btn-lg w-full">${icon('heart', 'w-5 h-5')} Complete & post to the Wall of Thanks</button>
-          </form>
-        </div>`;
-    }
-
-    function renderWall() {
-      let cards = D().thanks;
-      if (ui.wallCat !== 'All') cards = cards.filter(c => c.skill === ui.wallCat);
-      if (ui.wallNonprofit) cards = cards.filter(c => c.isNonprofit);
-      const stats = SG.impactStats(D().thanks);
-      view.innerHTML = `
-        <section class="text-center max-w-2xl mx-auto mb-8 animate-fade-up">
-          <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-1">Wall of Thanks</p>
-          <h1 class="text-3xl sm:text-4xl font-extrabold mb-2">Real gratitude, real impact</h1>
-          <p class="text-slate-600 dark:text-slate-400">${stats.gifts} gifts · ${stats.hours} hours donated · ${stats.nonprofits} nonprofits helped</p>
-        </section>
-        <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
-          ${['All', ...CATEGORIES].map(c => `<button data-action="wall-cat" data-cat="${esc(c)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${ui.wallCat === c ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900' : 'bg-white/70 dark:bg-white/5 border-slate-200 dark:border-white/10'}">${c === 'All' ? 'All' : CATEGORY_META[c].icon + ' ' + c}</button>`).join('')}
-          <label class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 cursor-pointer">
-            <input type="checkbox" data-action="wall-np" class="accent-emerald-600" ${ui.wallNonprofit ? 'checked' : ''}> Nonprofits only</label>
-        </div>
-        ${cards.length ? `<div class="columns-1 md:columns-2 lg:columns-3 gap-4">${cards.map(thanksCard).join('')}</div>` : `<div class="grid">${empty('No thank-you notes match this filter yet.')}</div>`}`;
-    }
-
-    function renderMe() {
-      const u = me();
-      const mine = myThanks();
-      const stats = SG.impactStats(mine);
-      const gifts = myGifts();
-      const reqs = myRequests();
-      const attn = attentionCards();
-      const catCounts = CATEGORIES.map(c => [c, mine.filter(t => t.skill === c).length]).filter(([, n]) => n);
-
-      view.innerHTML = `
-        <section class="card p-6 sm:p-8 mb-6 relative overflow-hidden animate-fade-up">
-          <div class="blob w-64 h-64 bg-orange-300 -top-24 -right-16"></div>
-          <div class="relative flex flex-col sm:flex-row sm:items-center gap-5">
-            ${avatar(u.name, 'w-20 h-20 text-2xl')}
-            <div class="flex-1 min-w-0">
-              <div class="flex flex-wrap gap-1.5 mb-1">
-                <span class="chip ${u.role === 'organization' ? 'chip-green' : 'chip-orange'}">${u.role === 'organization' ? 'Organization' : 'Volunteer'}</span>
-                ${u.isNonprofit ? '<span class="chip chip-green">Nonprofit</span>' : ''}
-                ${u.age ? `<span class="chip chip-slate">Age ${esc(u.age)}</span>` : '<span class="chip chip-rose">Age missing</span>'}
-                ${isDemo ? '<span class="chip chip-violet">Demo role</span>' : ''}
+        <a href="#${owner ? 'mine' : isOrg() ? 'leaders' : 'browse'}" class="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white mb-4">← Back</a>
+        <div class="grid lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 space-y-5">
+            <div class="card p-6">
+              <a href="#u/${o.orgId}" class="flex items-center gap-3 mb-4">${av(org, 'w-12 h-12 text-sm')}<div><p class="font-bold">${esc(org ? org.name : '')}</p><p class="text-xs text-slate-500">📍 ${esc(org ? org.location : '')}${org && SGC.statsFor(D(), org.id).rating ? ` · ★ ${SGC.statsFor(D(), org.id).rating}` : ''}</p></div></a>
+              <div class="flex flex-wrap gap-1.5 mb-2">${statusChip(o)}${a ? appChip(a) : ''}</div>
+              <h1 class="text-2xl font-extrabold mb-3">${esc(o.title)}</h1>
+              <p class="text-slate-700 dark:text-slate-300 whitespace-pre-line mb-4">${esc(o.description || '')}</p>
+              <div class="grid sm:grid-cols-2 gap-3 text-sm mb-4">
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">📅 <b>When</b><br>${esc(SGC.fmtDate(o.startsAt))}</div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">📍 <b>Where</b><br>${esc(o.location || 'Anywhere')}</div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">⏱️ <b>How long</b><br>${o.hours} hour${o.hours == 1 ? '' : 's'}</div>
+                <div class="rounded-xl bg-slate-50 dark:bg-white/5 p-3">👥 <b>People needed</b><br>${st.accepted.length} of ${o.spots} filled</div>
               </div>
-              <h1 class="text-2xl sm:text-3xl font-extrabold truncate">${esc(u.name)}</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400 truncate">${isDemo ? esc(u.hint || '') : esc(u.email || '')}</p>
+              <p class="label">Skills needed</p><div class="flex flex-wrap gap-1.5">${skillChips(o.skills, f && f.shared)}</div>
+              ${f && f.shared.length ? `<p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-2">✓ You have ${f.shared.length} of ${o.skills.length}</p>` : ''}
             </div>
-            <div class="flex flex-wrap gap-2">
-              ${isDemo ? '' : `<button data-action="edit-profile" class="btn btn-ghost btn-sm">Edit profile</button><button data-action="sign-out" class="btn btn-ghost btn-sm text-rose-600 dark:text-rose-400">${icon('logout', 'w-3.5 h-3.5')} Sign out</button>`}
-            </div>
-          </div>
-          <div class="relative grid grid-cols-3 gap-3 mt-6">
-            ${[[stats.gifts, 'Gifts completed'], [stats.hours, 'Hours donated'], [stats.nonprofits, 'Nonprofits helped']].map(([v, l]) => `
-              <div class="rounded-2xl bg-slate-50 dark:bg-white/5 p-4 text-center"><p class="text-2xl sm:text-3xl font-display font-extrabold gradient-text" data-count="${v}">${v}</p><p class="text-xs text-slate-500 dark:text-slate-400 font-medium">${l}</p></div>`).join('')}
-          </div>
-        </section>
-
-        ${attn.length ? `<section class="mb-8 space-y-3">${sectionTitle('Needs your attention', '')}${attn.join('')}</section>` : ''}
-
-        <div class="grid lg:grid-cols-2 gap-8 mb-10">
-          <section>
-            ${sectionTitle(`My skill gifts <span class="text-slate-400 font-semibold">${gifts.length}</span>`, '', `<a href="#offer" class="btn btn-ghost btn-sm">+ Offer</a>`)}
-            <div class="space-y-3">${gifts.length ? gifts.map(g => giftCard(g, { showStatus: true, manage: true })).join('') : empty(isUnder13() ? 'Offering gifts unlocks at age 13.' : 'You haven\'t offered a skill yet.', isUnder13() ? '' : `<a href="#offer" class="btn btn-primary btn-sm">Offer your first skill</a>`)}</div>
-          </section>
-          <section>
-            ${sectionTitle(`My requests <span class="text-slate-400 font-semibold">${reqs.length}</span>`, '', `<a href="#request" class="btn btn-ghost btn-sm">+ Request</a>`)}
-            <div class="space-y-3">${reqs.length ? reqs.map(r => {
-              const am = D().matches.find(m => m.requestId === r.id && m.status === 'accepted');
-              return `<article class="card p-4 flex flex-col gap-2">
-                <div class="flex items-center gap-2 flex-wrap">${categoryChip(r.category)}${statusChip(r.status)}<span class="text-xs text-slate-400 ml-auto">${timeAgo(r.createdAt)}</span></div>
-                <p class="text-sm">${esc(r.description)}</p>
-                <div class="flex justify-end gap-2">
-                  ${r.status === 'open' ? `<button data-action="del-req" data-id="${r.id}" class="btn btn-sm btn-danger-soft">${icon('trash', 'w-3.5 h-3.5')} Remove</button><a href="#match/${r.id}" class="btn btn-primary btn-sm">Find matches</a>` : ''}
-                  ${am ? `<a href="#thank/${am.id}" class="btn btn-primary btn-sm">Mark done & thank</a>` : ''}
-                </div></article>`;
-            }).join('') : empty('No requests yet. Need a hand with something small?', `<a href="#request" class="btn btn-primary btn-sm">Post a request</a>`)}</div>
-          </section>
-        </div>
-
-        <section class="mb-10">
-          ${sectionTitle('Thank-you notes for you', mine.length ? '' : 'Complete a skill gift and the note will show up here.')}
-          ${mine.length ? `<div class="columns-1 md:columns-2 gap-4">${mine.map(thanksCard).join('')}</div>` : ''}
-        </section>
-
-        <section>
-          ${sectionTitle('Certificate of Kindness', 'Print it or save it as a PDF for your volunteer hours.', `<div class="flex gap-2"><button data-action="copy-impact" class="btn btn-ghost btn-sm">${icon('copy', 'w-3.5 h-3.5')} Copy summary</button><button data-action="print" class="btn btn-primary btn-sm">${icon('print', 'w-3.5 h-3.5')} Print / PDF</button></div>`)}
-          <div id="certificate-printable" class="relative rounded-3xl p-[3px] brand-grad shadow-glow">
-            <div class="rounded-[22px] bg-white dark:bg-ink p-8 sm:p-12 text-center">
-              <p class="text-xs font-bold uppercase tracking-[.25em] gradient-text mb-3">SkillGift · Certificate of Kindness</p>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">This certifies that</p>
-              <p class="text-3xl sm:text-4xl font-display font-extrabold mb-4">${esc(u.name)}</p>
-              <p class="text-slate-700 dark:text-slate-300 max-w-lg mx-auto mb-6">generously donated <strong>${stats.hours} hours</strong> across <strong>${stats.gifts} skill gift${stats.gifts === 1 ? '' : 's'}</strong>, supporting <strong>${stats.nonprofits} nonprofit${stats.nonprofits === 1 ? '' : 's'}</strong>${catCounts.length ? ` in ${catCounts.map(([c]) => esc(c.toLowerCase())).join(', ')}` : ''}.</p>
-              <p class="inline-block chip chip-orange !px-4 !py-1.5">“Don't just say thanks, give something back.”</p>
-              <p class="text-[11px] text-slate-400 mt-6">Issued ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+            ${reviews.length ? `<div class="card p-6"><h2 class="font-bold mb-3">Reviews from this job</h2>${reviews.map(reviewCard).join('')}</div>` : ''}
+            <div class="card p-6">
+              <h2 class="font-bold mb-3">Comments ${comments.length ? `<span class="text-slate-400">${comments.length}</span>` : ''}</h2>
+              <div class="space-y-3 mb-4">${comments.map(c => { const p = profile(c.authorId); return `<div class="flex gap-3">${av(p, 'w-8 h-8 text-[10px]')}<div class="flex-1 min-w-0 rounded-xl bg-slate-50 dark:bg-white/5 px-3 py-2"><p class="text-xs"><b>${esc(p ? p.name : 'Someone')}</b> <span class="text-slate-400">${esc(SG.timeAgo(c.createdAt))}</span>${c.authorId === me().id ? ` <button data-action="del-comment" data-id="${c.id}" class="text-rose-500 ml-1 cursor-pointer">delete</button>` : ''}</p><p class="text-sm">${esc(c.body)}</p></div></div>`; }).join('') || '<p class="text-sm text-slate-500">No comments yet. Ask a question or share an update.</p>'}</div>
+              <form id="comment-form" data-id="${o.id}" class="flex gap-2"><input name="body" required maxlength="400" class="input flex-1" placeholder="Write a comment…"><button class="btn btn-dark">Post</button></form>
             </div>
           </div>
-        </section>`;
-      view.querySelectorAll('[data-count]').forEach(el => SG.countUp(el, el.dataset.count));
-    }
-
-    // ------------------------------------------------------------------ profile modal (live)
-    function openProfileModal(required) {
-      const u = me();
-      const root = mount.querySelector('#modal-root');
-      root.innerHTML = `
-        <div class="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <form id="profile-form" class="card w-full max-w-md p-6 space-y-4 shadow-2xl animate-fade-up !bg-white dark:!bg-slate-900">
-            <div class="flex items-start justify-between gap-3">
-              <div><h2 class="text-xl font-extrabold">${required ? 'Finish your profile' : 'Edit profile'}</h2>
-              <p class="text-sm text-slate-500 dark:text-slate-400">${required ? 'One quick step so we can keep SkillGift safe (13+).' : 'This is how you appear to others.'}</p></div>
-              ${required ? '' : `<button type="button" data-action="close-modal" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">×</button>`}
-            </div>
-            <div id="profile-error" class="hidden rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-sm p-3"></div>
-            <div><label class="label" for="pf-name">Display name</label><input id="pf-name" name="name" required maxlength="40" class="input" value="${esc(u.name)}"></div>
-            <div class="grid grid-cols-2 gap-3">
-              <div><label class="label" for="pf-age">Age</label><input id="pf-age" name="age" type="number" min="1" max="120" required class="input" value="${esc(u.age || '')}"></div>
-              <div><label class="label" for="pf-role">I am a…</label><select id="pf-role" name="role" class="input"><option value="volunteer" ${u.role !== 'organization' ? 'selected' : ''}>Volunteer</option><option value="organization" ${u.role === 'organization' ? 'selected' : ''}>Organization</option></select></div>
-            </div>
-            <div id="pf-org-wrap" class="${u.role === 'organization' ? '' : 'hidden'} space-y-3">
-              <div><label class="label" for="pf-org">Organization name</label><input id="pf-org" name="orgName" maxlength="60" class="input" value="${esc(u.orgName)}"></div>
-              <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="isNonprofit" class="accent-emerald-600 w-4 h-4" ${u.isNonprofit ? 'checked' : ''}> We are a nonprofit</label>
-            </div>
-            <button type="submit" class="btn btn-primary w-full">Save</button>
-          </form>
+          <div class="space-y-5">
+            ${!isOrg() ? `<div class="card p-5">${action}</div>` : ''}
+            ${owner || people.length ? `<div class="card p-5">
+              <div class="flex items-center justify-between mb-2"><h2 class="font-bold">Volunteers</h2><span class="text-xs text-slate-500">${st.accepted.length}/${o.spots}</span></div>
+              ${people.map(personLine).join('') || '<p class="text-sm text-slate-500">No one yet.</p>'}
+              ${owner && o.status === 'open' ? `<div class="mt-4 space-y-2">
+                ${st.spotsLeft ? `<a href="#people" class="btn btn-ghost btn-sm w-full">Invite volunteers</a>` : ''}
+                ${st.accepted.length ? `<button data-action="complete" data-id="${o.id}" class="btn btn-primary w-full">🏁 Mark job done</button><p class="text-[11px] text-slate-500 text-center">Do this after the job. Volunteers get their points and you can review them.</p>` : ''}
+                ${!st.apps.some(x => x.status === 'completed') ? `<button data-action="delete-opp" data-id="${o.id}" class="btn btn-danger-soft btn-sm w-full">Delete post</button>` : ''}
+              </div>` : ''}
+            </div>` : ''}
+          </div>
         </div>`;
-      root.querySelector('#pf-role').addEventListener('change', e => root.querySelector('#pf-org-wrap').classList.toggle('hidden', e.target.value !== 'organization'));
     }
-    function closeModal() { mount.querySelector('#modal-root').innerHTML = ''; }
 
-    // ------------------------------------------------------------------ router
-    function parseHash() {
-      const raw = decodeURIComponent((location.hash || '#explore').slice(1));
-      const [name, ...rest] = raw.split('/');
-      const valid = ['explore', 'offer', 'request', 'match', 'thank', 'wall', 'me'];
-      return { name: valid.includes(name) ? name : 'explore', arg: rest.join('/') || null };
+    function reviewCard(r) {
+      const from = profile(r.fromId), to = profile(r.toId);
+      const o = opp(r.opportunityId);
+      return `<div class="py-3 border-t border-slate-100 dark:border-white/10 first:border-0 first:pt-0">
+        <div class="flex items-center gap-2 mb-1">${av(from, 'w-7 h-7 text-[10px]')}<p class="text-xs"><b>${esc(from ? from.name : '')}</b> → ${esc(to ? to.name : '')}</p><span class="ml-auto text-amber-500 text-sm">${SGC.stars(r.rating)}</span></div>
+        ${r.comment ? `<p class="text-sm mb-1">“${esc(r.comment)}”</p>` : ''}
+        <p class="text-[11px] text-slate-400">${o ? esc(o.title) + ' · ' : ''}${r.difficulty ? `toughness ${r.difficulty}/5 · ` : ''}${r.skillMatch ? `skill match ${r.skillMatch}/5 · ` : ''}${esc(SG.timeAgo(r.createdAt))}</p>
+      </div>`;
+    }
+
+    // ------------------------------------------------------------ profile + history
+    function renderProfile(id) {
+      const p = profile(id);
+      if (!p) { view.innerHTML = empty(store.status === 'loading' ? 'Loading…' : 'Profile not found.'); return; }
+      const mine = p.id === me().id;
+      const s = SGC.statsFor(D(), p.id);
+      const vol = p.role === 'volunteer';
+      const rank = vol ? SGC.rankOf(D(), p.id) : null;
+      const history = vol ? s.jobs : s.posts.slice().sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
+      view.innerHTML = `
+        <div class="card p-6 mb-5 relative overflow-hidden">
+          <div class="absolute -top-20 -right-20 w-60 h-60 rounded-full brand-grad opacity-10"></div>
+          <div class="relative flex flex-col sm:flex-row gap-5 sm:items-center">
+            ${av(p, 'w-24 h-24 text-2xl')}
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap gap-1.5 mb-1">${chip(vol ? '🙋 Volunteer' : '🏢 Organization', vol ? 'orange' : 'violet')}${vol ? chip(`${s.level.icon} ${s.level.name}`, 'amber') : ''}${p.location ? chip('📍 ' + esc(p.location)) : ''}</div>
+              <h1 class="text-3xl font-extrabold">${esc(p.name)}</h1>
+              ${p.about ? `<p class="text-slate-600 dark:text-slate-300 mt-1">${esc(p.about)}</p>` : mine ? '<p class="text-slate-400 mt-1">Add a short about section so people know you.</p>' : ''}
+            </div>
+            ${mine ? `<a href="#edit" class="btn btn-ghost self-start">${icon('spark')} Edit profile</a>` : ''}
+          </div>
+          <div class="relative mt-4"><p class="label">${vol ? 'Skills' : 'Skills we usually need'}</p><div class="flex flex-wrap gap-1.5">${skillChips(p.skills) || '<span class="text-sm text-slate-400">None yet</span>'}</div></div>
+        </div>
+        ${vol ? statsStrip([[s.points, 'points'], [rank ? '#' + rank : '—', 'rank'], [s.jobs.length, 'jobs done'], [s.hours, 'hours given'], [s.rating ? '★ ' + s.rating : '—', 'avg rating']])
+              : statsStrip([[s.done.length, 'jobs done'], [s.helpers, 'volunteers helped'], [s.rating ? '★ ' + s.rating : '—', 'rating from volunteers'], [s.difficulty ? s.difficulty + '/5' : '—', 'job toughness']])}
+        ${vol && mine ? `<div class="card p-4 mt-3 text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><b>How your ${s.points} points add up:</b><span>${s.jobs.length} jobs × ${SGC.POINTS.perJob} = ${s.breakdown.jobs}</span><span>${s.hours} h × ${SGC.POINTS.perHour} = ${s.breakdown.hours}</span><span>${s.stars} ⭐ × ${SGC.POINTS.perStar} = ${s.breakdown.stars}</span>${s.level.next ? `<span class="text-orange-600 font-semibold">${s.level.next.min - s.points} to ${s.level.next.icon} ${s.level.next.name}</span>` : ''}</div>` : ''}
+        <div class="grid lg:grid-cols-2 gap-5 mt-5">
+          <div><h2 class="font-bold mb-3">${vol ? 'Volunteer history' : 'Posts'}</h2>
+            <div class="space-y-2">${history.map(o => `<a href="#opp/${o.id}" class="card card-hover p-3 flex items-center gap-3"><span class="text-xl">${o.status === 'done' ? '🏁' : '📌'}</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))} · ${o.hours} h${vol && profile(o.orgId) ? ' · ' + esc(profile(o.orgId).name) : ''}</p></div></a>`).join('') || empty(vol ? 'No finished jobs yet.' : 'No posts yet.')}</div>
+          </div>
+          <div><h2 class="font-bold mb-3">Reviews received ${s.received.length ? `<span class="text-slate-400">${s.received.length}</span>` : ''}</h2>
+            <div class="card p-5">${s.received.map(reviewCard).join('') || '<p class="text-sm text-slate-500">No reviews yet.</p>'}</div>
+            ${s.given.length ? `<h2 class="font-bold mt-5 mb-3">Reviews given <span class="text-slate-400">${s.given.length}</span></h2><div class="card p-5">${s.given.map(reviewCard).join('')}</div>` : ''}
+          </div>
+        </div>`;
+    }
+
+    // ------------------------------------------------------------ skill picker
+    function skillPicker(selected, label) {
+      return `<div class="skill-picker" data-skills='${esc(JSON.stringify(selected))}'>
+        <span class="label">${label}</span>
+        <div class="sp-chips flex flex-wrap gap-1.5 mb-2">${selected.map(s => `<button type="button" data-action="skill-remove" data-skill="${esc(s)}" class="chip chip-orange cursor-pointer">${esc(s)} ✕</button>`).join('') || '<span class="text-xs text-slate-400">None yet. Pick below or type your own.</span>'}</div>
+        <div class="flex gap-2 mb-2"><input class="input sp-input flex-1" list="skill-list" placeholder="Type a skill, e.g. Photography or Baking"><button type="button" data-action="skill-add-typed" class="btn btn-ghost">Add</button></div>
+        <div class="flex flex-wrap gap-1.5 mb-2"><span class="text-xs text-slate-400 self-center">Popular:</span>${SGC.POPULAR.filter(s => !selected.some(x => SGC.sameText(x, s))).slice(0, 8).map(s => `<button type="button" data-action="skill-add" data-skill="${esc(s)}" class="chip chip-slate cursor-pointer">+ ${esc(s)}</button>`).join('')}</div>
+        <datalist id="skill-list">${SGC.ALL_SKILLS.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+        <details class="text-sm"><summary class="cursor-pointer text-xs font-semibold text-slate-500">Browse all ${SGC.ALL_SKILLS.length} skills</summary>
+          <div class="mt-2 space-y-2">${Object.entries(SGC.SKILL_GROUPS).map(([g, list]) => `<div><p class="text-[11px] font-bold uppercase text-slate-400 mb-1">${g}</p><div class="flex flex-wrap gap-1.5">${list.map(s => `<button type="button" data-action="skill-add" data-skill="${esc(s)}" class="chip ${selected.some(x => SGC.sameText(x, s)) ? 'chip-green' : 'chip-slate'} cursor-pointer">${selected.some(x => SGC.sameText(x, s)) ? '✓ ' : '+ '}${esc(s)}</button>`).join('')}</div></div>`).join('')}</div>
+        </details></div>`;
+    }
+    const readSkills = root => JSON.parse(root.querySelector('.skill-picker').dataset.skills || '[]');
+    function setSkills(pickerEl, skills) {
+      const label = pickerEl.querySelector('.label').textContent;
+      const open = pickerEl.querySelector('details').open;
+      pickerEl.outerHTML = skillPicker(skills, esc(label));
+      const fresh = view.querySelector('.skill-picker');
+      if (open) fresh.querySelector('details').open = true;
+      fresh.querySelector('.sp-input').focus();
+    }
+    function addSkill(pickerEl, s) {
+      const v = String(s || '').trim().slice(0, 40);
+      if (!v) return;
+      const cur = JSON.parse(pickerEl.dataset.skills);
+      if (cur.some(x => SGC.sameText(x, v))) { setSkills(pickerEl, cur.filter(x => !SGC.sameText(x, v))); return; }
+      if (cur.length >= 15) { SG.toast('15 skills max'); return; }
+      setSkills(pickerEl, [...cur, v]);
+    }
+
+    // ------------------------------------------------------------ forms
+    function renderEdit() {
+      const p = me();
+      const vol = p.role === 'volunteer';
+      view.innerHTML = `<div class="max-w-2xl mx-auto">
+        ${pageHead('Profile', 'Edit your profile')}
+        <form id="profile-form" class="card p-6 space-y-5">
+          <div class="flex items-center gap-4">${av(p, 'w-20 h-20 text-xl')}
+            <div><label class="btn btn-ghost btn-sm cursor-pointer">${icon('user')} ${p.avatarUrl ? 'Change photo' : 'Add a photo'}<input type="file" id="photo" accept="image/jpeg,image/png,image/webp" class="hidden"></label>
+            <p class="text-xs text-slate-500 mt-1">JPG or PNG. We crop it to a small square.</p></div></div>
+          <div><label class="label" for="pf-name">${vol ? 'Your name' : 'Organization name'}</label><input id="pf-name" name="name" required maxlength="60" class="input" value="${esc(p.name)}"></div>
+          <div><label class="label" for="pf-loc">City</label><input id="pf-loc" name="location" maxlength="60" class="input" value="${esc(p.location)}" placeholder="e.g. Calgary" list="loc-list"><datalist id="loc-list">${SGC.locations(D()).map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+          <div><label class="label" for="pf-about">About</label><textarea id="pf-about" name="about" rows="3" maxlength="300" class="input" placeholder="${vol ? 'What do you enjoy? When are you free?' : 'What does your organization do?'}">${esc(p.about)}</textarea></div>
+          ${skillPicker(p.skills, vol ? 'Skills I can offer' : 'Skills we usually need')}
+          <div class="flex gap-2"><button class="btn btn-primary flex-1">Save profile</button><a href="#me" class="btn btn-ghost">Cancel</a></div>
+        </form>
+        <p class="text-xs text-slate-500 mt-4 text-center">Want to volunteer <i>and</i> post for an organization? Create a second account with a different email.</p>
+      </div>`;
+    }
+
+    function renderPost() {
+      if (!isOrg()) { view.innerHTML = empty('Only organization accounts can post opportunities.'); return; }
+      const d = new Date(Date.now() + 3 * 864e5); d.setHours(10, 0, 0, 0);
+      const local = new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+      view.innerHTML = `<div class="max-w-2xl mx-auto">
+        ${pageHead('Organization', 'Post an opportunity')}
+        <form id="post-form" class="card p-6 space-y-5">
+          <div><label class="label" for="op-title">What do you need?</label><input id="op-title" name="title" required minlength="3" maxlength="80" class="input" placeholder="e.g. Help sort donations for our food drive"></div>
+          <div><label class="label" for="op-desc">Details</label><textarea id="op-desc" name="description" rows="3" maxlength="600" class="input" placeholder="What will volunteers do? Anything to bring?"></textarea></div>
+          ${skillPicker(me().skills.slice(0, 2), 'Skills needed')}
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="label" for="op-when">Date & time</label><input id="op-when" name="startsAt" type="datetime-local" required class="input" value="${local}"></div>
+            <div><label class="label" for="op-loc">Location</label><input id="op-loc" name="location" required maxlength="80" class="input" value="${esc(me().location)}" list="loc-list2"><datalist id="loc-list2">${SGC.locations(D()).map(l => `<option value="${esc(l)}">`).join('')}</datalist></div>
+            <div><label class="label" for="op-hours">How many hours?</label><input id="op-hours" name="hours" type="number" min="0.5" max="24" step="0.5" value="2" required class="input"></div>
+            <div><label class="label" for="op-spots">How many people?</label><input id="op-spots" name="spots" type="number" min="1" max="50" value="1" required class="input"></div>
+          </div>
+          <button class="btn btn-primary btn-lg w-full">${icon('bolt', 'w-5 h-5')} Post it</button>
+        </form></div>`;
+    }
+
+    function renderReview(oid, toId) {
+      const o = opp(oid), to = profile(toId);
+      if (!o || !to) { view.innerHTML = empty('Nothing to review here.'); return; }
+      if (reviewed(oid, me().id, toId)) { view.innerHTML = empty('You already reviewed this. Thank you!', `<a href="#opp/${oid}" class="btn btn-ghost btn-sm">Back to the job</a>`); return; }
+      const scale = (name, label, low, high, def) => `<div><span class="label">${label}</span><div class="flex items-center gap-2"><span class="text-xs text-slate-400 w-16">${low}</span>${[1, 2, 3, 4, 5].map(n => `<label class="cursor-pointer"><input type="radio" name="${name}" value="${n}" class="peer sr-only" ${n === def ? 'checked' : ''}><span class="w-9 h-9 rounded-lg border border-slate-200 dark:border-white/10 flex items-center justify-center text-sm font-bold peer-checked:brand-grad peer-checked:text-white peer-checked:border-transparent">${n}</span></label>`).join('')}<span class="text-xs text-slate-400 w-16">${high}</span></div></div>`;
+      const vol = to.role === 'volunteer';
+      view.innerHTML = `<div class="max-w-xl mx-auto">
+        ${pageHead('Review', `How was it with ${esc(to.name)}?`)}
+        <div class="card p-4 mb-4 flex items-center gap-3">${av(to, 'w-12 h-12 text-sm')}<div><p class="font-bold">${esc(o.title)}</p><p class="text-xs text-slate-500">${esc(SGC.fmtDate(o.startsAt))}</p></div></div>
+        <form id="review-form" data-opp="${oid}" data-to="${toId}" class="card p-6 space-y-5">
+          <div><span class="label">Overall rating</span><div class="flex gap-1 text-3xl" id="stars">${[1, 2, 3, 4, 5].map(n => `<label class="cursor-pointer"><input type="radio" name="rating" value="${n}" class="sr-only" ${n === 5 ? 'checked' : ''}><span data-star="${n}" class="text-amber-400">★</span></label>`).join('')}</div></div>
+          ${scale('difficulty', 'How tough was the job?', 'Easy', 'Very hard', 3)}
+          ${scale('skillMatch', 'How well did the skills match?', 'Not at all', 'Perfectly', 5)}
+          <div><label class="label" for="rv-comment">${vol ? 'Your thank-you note' : 'Your review'}</label><textarea id="rv-comment" name="comment" rows="3" maxlength="400" class="input" placeholder="${vol ? `Thank you ${esc(to.name.split(' ')[0])}! Because of you…` : 'What was it like to help them?'}"></textarea></div>
+          <button class="btn btn-primary btn-lg w-full">${icon('heart', 'w-5 h-5')} Post review</button>
+        </form></div>`;
+    }
+
+    // ------------------------------------------------------------ modal
+    function modal(html) {
+      const root = mount.querySelector('#modal-root');
+      root.innerHTML = `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" data-action="close-modal">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"></div>
+        <div class="relative card p-6 w-full max-w-md max-h-[85vh] overflow-auto animate-fade-up" data-modal>${html}<button data-action="close-modal" class="btn btn-ghost btn-sm w-full mt-4">Close</button></div></div>`;
+    }
+    const closeModal = () => { mount.querySelector('#modal-root').innerHTML = ''; };
+
+    // ------------------------------------------------------------ router
+    function parse() {
+      const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+      return { name: parts[0] || (isOrg() ? 'mine' : 'browse'), args: parts.slice(1) };
     }
     function render() {
-      renderStatus();
-      renderUserSlot();
-      renderDemoBar();
-      setActiveNav();
-      if (!isDemo && store.status === 'connecting') { view.innerHTML = loadingSkeleton(); return; }
-      if (!isDemo && store.status === 'error' && !D().gifts.length) {
-        view.innerHTML = `<div class="max-w-xl mx-auto card p-8 text-center"><h1 class="text-xl font-extrabold mb-2">Can't load SkillGift data</h1>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">${esc(store.lastError || '')}</p><button data-action="retry" class="btn btn-primary">Try again</button></div>`;
-        return;
-      }
-      ({ explore: renderExplore, offer: renderOffer, request: renderRequest, match: renderMatch, thank: renderThank, wall: renderWall, me: renderMe })[route.name]();
+      route = parse();
+      if (route.name === 'me') route = { name: 'u', args: [me().id] };
+      renderChrome();
+      if (store.status === 'error') { view.innerHTML = empty(esc(SG.friendlyError(store.error)), '<button data-action="retry" class="btn btn-primary btn-sm">Try again</button>'); return; }
+      if (!store.me) { view.innerHTML = '<div class="skeleton h-40 mb-4"></div><div class="skeleton h-40"></div>'; return; }
+      const r = route.name, a = route.args;
+      if (r === 'browse' && !isOrg()) renderBrowse();
+      else if (r === 'mine') isOrg() ? renderMyPosts() : renderMyJobs();
+      else if (r === 'people' && isOrg()) renderPeople();
+      else if (r === 'leaders') renderLeaders();
+      else if (r === 'opp') renderOpp(a[0]);
+      else if (r === 'u') renderProfile(a[0]);
+      else if (r === 'edit') renderEdit();
+      else if (r === 'post') renderPost();
+      else if (r === 'review') renderReview(a[0], a[1]);
+      else { location.replace('#' + (isOrg() ? 'mine' : 'browse')); return; }
     }
-    function go(hash) { if (location.hash === hash) { route = parseHash(); render(); } else location.hash = hash; }
-
-    window.addEventListener('hashchange', () => { route = parseHash(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-
-    store.onChange(() => {
-      // Don't wipe a form the person is typing in when live data arrives.
-      const typing = ['offer', 'request', 'thank'].includes(route.name) && view.querySelector('form');
-      if (typing) { renderStatus(); renderDemoBar(); renderUserSlot(); return; }
+    const FORM_ROUTES = ['edit', 'post', 'review'];
+    store.subscribe(() => {
+      const ae = document.activeElement;
+      if (FORM_ROUTES.includes(route.name) || (ae && view.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.value)) { renderChrome(); return; }
       render();
     });
+    window.addEventListener('hashchange', () => { closeModal(); render(); window.scrollTo(0, 0); });
 
-    // ------------------------------------------------------------------ events
-    async function withBusy(btn, fn) {
-      if (ui.busy) return;
-      ui.busy = true;
-      const old = btn ? btn.innerHTML : null;
-      if (btn) { btn.disabled = true; btn.innerHTML = '<span class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span> Working…'; }
-      try { await fn(); }
-      catch (e) { SG.toast(SG.friendlyError(e), 'error'); if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = old; } }
-      finally { ui.busy = false; }
+    // ------------------------------------------------------------ actions
+    async function busy(btn, fn, okMsg) {
+      if (btn) btn.disabled = true;
+      try { await fn(); if (okMsg) SG.toast(okMsg, 'success'); }
+      catch (e) { console.error(e); SG.toast(SG.friendlyError(e), 'error'); }
+      finally { if (btn && btn.isConnected) btn.disabled = false; }
     }
 
     mount.addEventListener('click', async e => {
-      const menu = mount.querySelector('#user-menu');
-      const a = e.target.closest('[data-action]');
+      const t = e.target.closest('[data-action]');
+      const menu = mount.querySelector('#menu');
       if (menu && !e.target.closest('#user-slot')) menu.classList.add('hidden');
-      if (!a) return;
-      const act = a.dataset.action;
-      if (act === 'wall-np') return; // handled by change
-      if (a.tagName === 'BUTTON' && a.type !== 'submit') e.preventDefault();
-
-      if (act === 'toggle-menu') { menu.classList.toggle('hidden'); return; }
-      if (act === 'retry') { store.status = 'connecting'; render(); store.refresh(); return; }
-      if (act === 'role') { store.switchRole(a.dataset.id); SG.toast(`You're now ${store.me.name}`); return; }
-      if (act === 'role-go') { store.switchRole(a.dataset.id); go('#' + a.dataset.route); return; }
-      if (act === 'reset-demo') { store.reset(); SG.toast('Demo data reset'); go('#explore'); return; }
-      if (act === 'gift-cat') { ui.giftCat = a.dataset.cat; render(); return; }
-      if (act === 'wall-cat') { ui.wallCat = a.dataset.cat; render(); return; }
-      if (act === 'edit-profile') { if (menu) menu.classList.add('hidden'); openProfileModal(false); return; }
-      if (act === 'close-modal') { closeModal(); return; }
-      if (act === 'print') { window.print(); return; }
-      if (act === 'copy-impact') {
-        const s = SG.impactStats(myThanks());
-        SG.copyText(`${me().name} donated ${s.hours} hours across ${s.gifts} skill gifts on SkillGift, helping ${s.nonprofits} nonprofit(s)!`);
-        return;
-      }
-      if (act === 'suggest-cat') {
-        const ta = view.querySelector('#req-desc');
-        if (!ta.value.trim()) { SG.toast('Describe what you need first, in your own words.'); ta.focus(); return; }
-        const out = SG_MATCH.suggestCategory(ta.value);
-        if (!out) { SG.toast('No category words found. Pick one below.'); return; }
-        view.querySelector(`input[name=category][value="${out.category}"]`).checked = true;
-        view.querySelector('#cat-hint').innerHTML = `<span class="chip chip-green">✓ ${esc(out.category)}</span> because you wrote ${out.words.slice(0, 3).map(w => `“${esc(w)}”`).join(', ')}`;
-        return;
-      }
-      if (act === 'apply-cat') {
-        const inp = view.querySelector(`input[name=category][value="${a.dataset.cat}"]`);
-        if (inp) inp.checked = true;
-        view.querySelector('#cat-hint').innerHTML = `<span class="chip chip-green">✓ ${esc(a.dataset.cat)}</span>`;
-        return;
-      }
-      if (act === 'add-impact') {
-        const imp = view.querySelector('#thank-impact'), note = view.querySelector('#thank-note');
-        const t = imp.value.trim().replace(/[.!]+$/, '');
-        if (!t) { imp.focus(); return; }
-        note.value = (note.value.trim() + ` Because of you, ${t}!`).slice(0, 300);
-        imp.value = '';
-        return;
-      }
-      if (act === 'preset') { view.querySelector('#thank-note').value = a.dataset.text; return; }
-      if (act === 'autofill-offer') {
-        view.querySelector('input[name=category][value="Design"]').checked = true;
-        view.querySelector('#offer-desc').value = 'I can design a colorful animal shelter adoption flyer or event poster in 30 minutes.';
-        return;
-      }
-      if (act === 'autofill-request') {
-        view.querySelector('#req-name').value = me().orgName || 'Westside Community Food Pantry';
-        view.querySelector('#req-np').checked = true;
-        view.querySelector('input[name=category][value="Translation"]').checked = true;
-        view.querySelector('#req-desc').value = 'Need Spanish translation for our Thanksgiving food pantry hours sign and welcome flyer.';
-        return;
-      }
-      if (act === 'sign-out') {
-        await withBusy(null, async () => { await onSignOut(); });
-        return;
-      }
-      if (act === 'accept') {
-        await withBusy(a, async () => {
-          const m = await store.acceptMatch(a.dataset.req, a.dataset.gift, Number(a.dataset.score), a.dataset.reason);
-          SG.toast('Match accepted! Mark it done when the help is delivered.', 'success');
-          go('#thank/' + m.id);
-        });
-        return;
-      }
-      if (act === 'undo') {
-        await withBusy(a, async () => {
-          const m = D().matches.find(x => x.id === a.dataset.id);
-          await store.undoMatch(a.dataset.id);
-          SG.toast('Match undone. Pick another volunteer.');
-          go('#match/' + (m ? m.requestId : ''));
-        });
-        return;
-      }
-      if (act === 'del-gift') { await withBusy(a, async () => { await store.deleteGift(a.dataset.id); SG.toast('Gift removed'); }); return; }
-      if (act === 'del-req') { await withBusy(a, async () => { await store.deleteRequest(a.dataset.id); SG.toast('Request removed'); }); return; }
+      if (!t) return;
+      const act = t.dataset.action, id = t.dataset.id;
+      if (act === 'close-modal') { if (e.target === t || t.tagName === 'BUTTON' || !e.target.closest('[data-modal]')) closeModal(); return; }
+      if (act === 'menu') { menu.classList.toggle('hidden'); return; }
+      if (act === 'demo-as') { store.useAccount(t.dataset.role); history.replaceState(null, '', location.pathname + '?as=' + t.dataset.role + (t.dataset.role === 'organization' ? '#mine' : '#browse')); render(); SG.toast(`You're now ${me().name}`); return; }
+      if (act === 'demo-reset') { store.reset(); render(); SG.toast('Demo reset'); return; }
+      if (act === 'sign-out') { await busy(t, onSignOut); return; }
+      if (act === 'retry') { await busy(t, () => store.init()); render(); return; }
+      if (act === 'clear-filters') { ui.skill = ''; ui.location = ''; ui.mySkills = false; render(); return; }
+      if (act === 'board') { ui.board = t.dataset.board; render(); return; }
+      if (act === 'apply') return busy(t, () => store.apply(id), 'Applied! They\'ll let you know.');
+      if (act === 'withdraw') return busy(t, () => store.withdraw(id), 'Withdrawn');
+      if (act === 'respond') return busy(t, async () => { await store.respond(id, t.dataset.accept === '1'); if (t.dataset.accept === '1') SG.confetti(); }, t.dataset.accept === '1' ? 'Accepted! 🎉' : 'Declined');
+      if (act === 'complete') return busy(t, async () => { await store.complete(id); SG.confetti(); }, 'Marked done. Points awarded! Now leave a review.');
+      if (act === 'delete-opp') { if (!confirm('Delete this post?')) return; return busy(t, async () => { await store.deleteOpportunity(id); go('#mine'); }, 'Post deleted'); }
+      if (act === 'invite-open') { openInviteModal(id); return; }
+      if (act === 'invite') return busy(t, async () => { await store.invite(t.dataset.opp, id); closeModal(); }, 'Invite sent!');
+      if (act === 'del-comment') return busy(t, () => store.deleteComment(id));
+      if (act === 'skill-remove') { const p = t.closest('.skill-picker'); setSkills(p, JSON.parse(p.dataset.skills).filter(s => s !== t.dataset.skill)); return; }
+      if (act === 'skill-add') { addSkill(t.closest('.skill-picker'), t.dataset.skill); return; }
+      if (act === 'skill-add-typed') { const p = t.closest('.skill-picker'); addSkill(p, p.querySelector('.sp-input').value); return; }
     });
 
-    let hintTimer = null;
-    mount.addEventListener('input', e => {
-      if (e.target.id !== 'req-desc') return;
-      clearTimeout(hintTimer);
-      hintTimer = setTimeout(async () => {
-        const hint = view.querySelector('#cat-hint');
-        if (!hint) return;
-        const s = SG_MATCH.suggestCategory(e.target.value);
-        if (!s || !hint.isConnected) { if (hint.isConnected) hint.innerHTML = ''; return; }
-        const checked = view.querySelector('input[name=category]:checked');
-        if (checked && checked.value === s.category) { hint.innerHTML = `<span class="chip chip-green">✓ ${esc(s.category)} fits your words</span>`; return; }
-        hint.innerHTML = `“${esc(s.words[0])}” sounds like <b>${esc(s.category)}</b> <button type="button" data-action="apply-cat" data-cat="${esc(s.category)}" class="underline font-semibold text-violet-600 dark:text-violet-300 cursor-pointer">use it</button>`;
-      }, 450);
+    mount.addEventListener('keydown', e => {
+      if (e.target.classList.contains('sp-input') && e.key === 'Enter') { e.preventDefault(); addSkill(e.target.closest('.skill-picker'), e.target.value); }
     });
-
-    mount.addEventListener('change', e => {
-      if (e.target.matches('[data-action="wall-np"]')) { ui.wallNonprofit = e.target.checked; render(); }
+    mount.addEventListener('change', async e => {
+      const f = e.target.dataset.filter;
+      if (f === 'skill') { ui.skill = e.target.value; render(); }
+      else if (f === 'location') { ui.location = e.target.value; render(); }
+      else if (f === 'mine') { ui.mySkills = e.target.checked; render(); }
+      else if (e.target.id === 'photo' && e.target.files[0]) {
+        await busy(null, async () => { await store.uploadAvatar(e.target.files[0]); }, 'Photo updated');
+        if (route.name === 'edit') { const form = view.querySelector('#profile-form'); const keep = { name: form.name.value, location: form.location.value, about: form.about.value, skills: readSkills(form) }; renderEdit(); const nf = view.querySelector('#profile-form'); nf.name.value = keep.name; nf.location.value = keep.location; nf.about.value = keep.about; nf.querySelector('.skill-picker').outerHTML = skillPicker(keep.skills, me().role === 'volunteer' ? 'Skills I can offer' : 'Skills we usually need'); }
+        renderChrome();
+      }
+    });
+    mount.addEventListener('mouseover', e => {
+      const s = e.target.closest('[data-star]'); if (!s) return;
+      mount.querySelectorAll('[data-star]').forEach(x => x.classList.toggle('text-slate-300', +x.dataset.star > +s.dataset.star));
+    });
+    mount.addEventListener('mouseout', e => {
+      if (!e.target.closest('#stars')) return;
+      const v = +(mount.querySelector('input[name=rating]:checked') || {}).value || 0;
+      mount.querySelectorAll('[data-star]').forEach(x => x.classList.toggle('text-slate-300', +x.dataset.star > v));
     });
 
     mount.addEventListener('submit', async e => {
-      const f = e.target;
       e.preventDefault();
-      const btn = f.querySelector('[type=submit]');
-      const fd = new FormData(f);
-      if (f.id === 'offer-form') {
-        await withBusy(btn, async () => {
-          await store.addGift({ category: fd.get('category'), description: String(fd.get('description')).trim(), minutes: Number(fd.get('minutes')) });
-          SG.toast('Your skill gift is live! 🎁', 'success');
+      const form = e.target, btn = form.querySelector('button:not([type=button])');
+      const fd = new FormData(form);
+      if (form.id === 'profile-form') {
+        return busy(btn, async () => {
+          await store.saveProfile({ name: String(fd.get('name')).trim(), location: String(fd.get('location')).trim(), about: String(fd.get('about')).trim(), skills: readSkills(form) });
           go('#me');
-        });
-      } else if (f.id === 'request-form') {
-        await withBusy(btn, async () => {
-          const r = await store.addRequest({ requesterName: String(fd.get('requesterName')).trim(), isNonprofit: !!fd.get('isNonprofit'), category: fd.get('category'), description: String(fd.get('description')).trim(), minutes: Number(fd.get('minutes')) });
-          go('#match/' + r.id);
-        });
-      } else if (f.id === 'thank-form') {
-        await withBusy(btn, async () => {
-          await store.completeMatch(f.dataset.match, String(fd.get('note')).trim());
+        }, 'Profile saved');
+      }
+      if (form.id === 'post-form') {
+        const skills = readSkills(form);
+        if (!skills.length) { SG.toast('Add at least one skill', 'error'); return; }
+        return busy(btn, async () => {
+          const out = await store.createOpportunity({ title: String(fd.get('title')).trim(), description: String(fd.get('description')).trim(), skills, location: String(fd.get('location')).trim(), startsAt: new Date(String(fd.get('startsAt'))).toISOString(), hours: Number(fd.get('hours')), spots: Number(fd.get('spots')) });
+          const row = Array.isArray(out) ? out[0] : out;
+          go(row && row.id ? '#opp/' + row.id : '#mine');
+        }, 'Posted! Volunteers can apply now.');
+      }
+      if (form.id === 'review-form') {
+        return busy(btn, async () => {
+          await store.review({ opportunityId: form.dataset.opp, toId: form.dataset.to, rating: Number(fd.get('rating')), difficulty: Number(fd.get('difficulty')), skillMatch: Number(fd.get('skillMatch')), comment: String(fd.get('comment') || '').trim() });
           SG.confetti();
-          SG.toast('Thank-you posted! Impact updated.', 'success');
-          go('#wall');
-        });
-      } else if (f.id === 'profile-form') {
-        const err = f.querySelector('#profile-error');
-        const age = Number(fd.get('age'));
-        if (!age || age < SG.CONFIG.MIN_AGE) {
-          err.textContent = 'SkillGift is only for people aged 13 or older.';
-          err.classList.remove('hidden');
-          return;
-        }
-        await withBusy(btn, async () => {
-          await store.saveProfile({ name: String(fd.get('name')).trim(), age, role: fd.get('role'), orgName: String(fd.get('orgName') || '').trim(), isNonprofit: !!fd.get('isNonprofit') });
-          closeModal();
-          SG.toast('Profile saved', 'success');
-          render();
-        });
+          go('#opp/' + form.dataset.opp);
+        }, 'Thanks for your review! 🍁');
+      }
+      if (form.id === 'comment-form') {
+        const body = String(fd.get('body')).trim(); if (!body) return;
+        return busy(btn, async () => { await store.comment(form.dataset.id, body); form.reset(); render(); });
       }
     });
 
-    route = parseHash();
     render();
-    return { render, openProfileModal, go };
+    return { render };
   }
 
   window.SGViews = { createApp };
