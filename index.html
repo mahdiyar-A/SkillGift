@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkillGift · Give your skills, get thanked</title>
-  <meta name="description" content="SkillGift connects volunteers with organizations that need their skills. Find a job near you, help out, earn points and reviews. No AI." />
+  <meta name="description" content="SkillGift connects volunteers with organizations that need their skills. Find a job near you, help out, earn points and reviews." />
   <meta property="og:title" content="SkillGift" />
   <meta property="og:description" content="Volunteers and organizations, matched by skills and city." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
@@ -45,7 +45,6 @@
 
     <div class="relative max-w-6xl mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
       <div class="animate-fade-up">
-        <span class="inline-flex items-center gap-2 rounded-full glass px-3 py-1.5 text-xs font-semibold mb-6">🦃 Made for the Thanksgiving Thank You Hackathon · No AI</span>
         <h1 class="text-5xl sm:text-6xl font-extrabold leading-[1.05] mb-6">Give your skills.<br><span class="gradient-text">Get thanked.</span></h1>
         <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">SkillGift connects volunteers with organizations that need exactly their skills. Find a job near you, help out, and earn points and reviews.</p>
         <div class="grid sm:grid-cols-2 gap-3 mb-5 max-w-xl">
@@ -118,7 +117,7 @@
       </div>
       <div class="lg:col-span-3 reveal" style="transition-delay:.1s">
         <div class="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-5 sm:p-6">
-          <p class="font-bold mb-4">🏆 Top volunteers <span id="board-src" class="text-xs font-normal text-slate-400"></span></p>
+          <p class="font-bold mb-4">🏆 Top volunteers</p>
           <div id="board" class="space-y-2"></div>
         </div>
       </div>
@@ -138,7 +137,7 @@
   <!-- Trust -->
   <section class="max-w-6xl mx-auto px-4 mb-24">
     <div class="card p-8 sm:p-10 grid md:grid-cols-3 gap-8 reveal">
-      <div><span class="text-3xl">🎯</span><h3 class="font-bold mt-2 mb-1">Simple, fair matching</h3><p class="text-sm text-slate-600 dark:text-slate-400">Jobs are sorted by how many of your skills they need and whether they're in your city. No AI, no black box.</p></div>
+      <div><span class="text-3xl">🎯</span><h3 class="font-bold mt-2 mb-1">Simple, fair matching</h3><p class="text-sm text-slate-600 dark:text-slate-400">Jobs are sorted by how many of your skills they need and whether they're in your city.</p></div>
       <div><span class="text-3xl">⭐</span><h3 class="font-bold mt-2 mb-1">Reviews both ways</h3><p class="text-sm text-slate-600 dark:text-slate-400">Volunteers rate organizations too, so you know what a job is really like before you apply.</p></div>
       <div><span class="text-3xl">🔒</span><h3 class="font-bold mt-2 mb-1">Your data is safe</h3><p class="text-sm text-slate-600 dark:text-slate-400">Your email is never shown. Only you can edit your profile and posts, enforced by the database.</p></div>
     </div>
@@ -157,7 +156,7 @@
 
   <footer class="max-w-6xl mx-auto px-4 pb-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
     <span id="brand-foot"></span>
-    <p>No AI used · Supabase (Auth · Postgres · Realtime · Storage) · Vercel</p>
+    <p>© 2026 SkillGift</p>
   </footer>
 
   <script>
@@ -215,7 +214,6 @@
           }
         } catch (e) { /* keep sample data */ }
       }
-      document.getElementById('board-src').textContent = source === 'live' ? '· live' : '· sample data';
       const byId = id => data.profiles.find(p => p.id === id);
       document.getElementById('board').innerHTML = SGC.leaderboard(data).slice(0, 5).map(r => `
         <div class="flex items-center gap-3 rounded-2xl p-3 ${r.rank === 1 ? 'bg-white/15 ring-1 ring-amber-400/60' : 'bg-white/5'}">
