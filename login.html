@@ -130,9 +130,15 @@
       const { data } = await client.auth.getSession();
       if (data && data.session) {
         if (mode !== 'signup') { location.replace('app'); return; }
-        show('You are signed in already. To make another account, sign out first.', 'ok');
-        msg.insertAdjacentHTML('beforeend', ' <button id="so" class="underline font-bold cursor-pointer">Sign out</button> or <a class="underline font-bold" href="app">go to my account</a>');
+        show('You are already signed in. Pick a role above and add it as a second profile on this account.', 'ok');
+        msg.insertAdjacentHTML('beforeend', ' <button id="add-here" class="underline font-bold cursor-pointer">Add profile</button> · <a class="underline font-bold" href="app">Go to my account</a> · <button id="so" class="underline font-bold cursor-pointer">Sign out</button>');
         document.getElementById('so').onclick = async () => { await client.auth.signOut(); location.reload(); };
+        document.getElementById('add-here').onclick = () => { queueAdd(); location.replace('app'); };
+      }
+
+      // One email = one sign-in, which can hold a volunteer profile AND an organization profile.
+      function queueAdd() {
+        try { sessionStorage.setItem('sg_add', JSON.stringify({ role: form.role.value, name: form.name.value.trim(), location: form.city.value.trim() })); } catch (e) {}
       }
 
       form.addEventListener('submit', async (e) => {
@@ -163,6 +169,15 @@
               data: { display_name: name, role, location: form.city.value.trim() }
             }
           });
+          const exists = (error && /already|registered|exists/i.test(error.message || '')) || (!error && res && res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0);
+          if (exists) {
+            queueAdd();
+            setMode('signin');
+            form.email.value = email;
+            form.password.value = '';
+            show(`This email already has an account. Sign in with its password and we'll add your ${role === 'organization' ? 'organization' : 'volunteer'} profile to it.`, 'ok');
+            return;
+          }
           if (error) throw error;
           if (res.session) {
             sessionStorage.setItem('sg_welcome', '1');

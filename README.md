@@ -14,7 +14,7 @@ SkillGift connects **volunteers** with **organizations** that need their skills.
 | `/demo` | No-sign-up demo. Pick a side (Maya the volunteer, or Riverdale Animal Shelter) and switch any time |
 
 ## Features
-- **Profiles**: photo (Supabase Storage), name, city, about, and skills from a 40+ skill list or your own custom skills. One account per email; to be both a volunteer and an organization, make two accounts.
+- **Profiles**: photo (Supabase Storage), name, city, about, and skills from a 40+ skill list or your own custom skills. One email can hold one volunteer profile and one organization profile; switch between them from the account menu.
 - **Opportunities**: title, details, skills needed, date and time, location, hours, number of people.
 - **Applications and invites**: volunteers apply, organizations accept until spots are full; organizations can also invite volunteers, who accept or decline.
 - **Done and reviews**: the organization marks a job done, then both sides rate each other (overall, how tough the job was, how well the skills matched) and leave a comment. Anyone can also comment on a job.

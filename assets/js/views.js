@@ -58,10 +58,10 @@
           ${av(me(), 'w-8 h-8 text-[11px]')}<span class="hidden sm:block text-sm font-semibold max-w-[10rem] truncate">${esc(me().name)}</span>
         </button>
         <div id="menu" class="hidden absolute right-0 mt-2 w-60 card p-2 z-50">
-          <p class="px-3 pt-1 pb-2 text-xs text-slate-500">${me().role === 'organization' ? 'Organization account' : 'Volunteer account'}</p>
+          <p class="px-3 pt-1 pb-2 text-xs text-slate-500">${me().role === 'organization' ? 'Organization profile' : 'Volunteer profile'}</p>
           <a href="#me" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('user')} My profile & history</a>
           <a href="#edit" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('spark')} Edit profile</a>
-          ${isDemo ? '' : `<a href="login?mode=signup" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10">${icon('gift')} Make another account</a>`}
+          ${isDemo ? '' : profileSwitcher()}
           <button data-action="sign-out" class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer">${icon('logout')} ${isDemo ? 'Leave the demo' : 'Sign out'}</button>
         </div>`;
       if (isDemo) {
@@ -78,6 +78,16 @@
             <a href="login?mode=signup" class="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-semibold bg-slate-900/80 hover:bg-slate-900">Sign up for real →</a>
           </div>`;
       }
+    }
+
+    function profileSwitcher() {
+      const list = store.myProfiles || [];
+      const other = list.find(p => p.id !== me().id);
+      const otherRole = isOrg() ? 'volunteer' : 'organization';
+      const row = 'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer';
+      return `<div class="my-1 border-t border-slate-100 dark:border-white/10"></div>` + (other
+        ? `<button data-action="switch-profile" data-id="${other.id}" class="${row}">${av(other, 'w-5 h-5 text-[8px]')}<span class="truncate">Switch to ${esc(other.name)}</span><span class="ml-auto text-[11px] text-slate-400">${other.role === 'organization' ? 'Org' : 'Volunteer'}</span></button>`
+        : `<button data-action="add-profile" data-role="${otherRole}" class="${row}">${icon(otherRole === 'organization' ? 'building' : 'hand')} Add ${otherRole === 'organization' ? 'an organization' : 'a volunteer'} profile</button>`);
     }
 
     // ------------------------------------------------------------ small parts
@@ -154,7 +164,7 @@
     // ------------------------------------------------------------ volunteer: find work
     function renderBrowse() {
       const invites = D().applications.filter(a => a.volunteerId === me().id && a.kind === 'invited' && a.status === 'pending').map(a => opp(a.opportunityId)).filter(Boolean);
-      let list = D().opportunities.filter(o => o.status === 'open' && !SGC.oppState(D(), o).isPast && !myApp(o));
+      let list = D().opportunities.filter(o => o.status === 'open' && !SGC.oppState(D(), o).isPast && !myApp(o) && !(store.myProfiles || []).some(p => p.id === o.orgId));
       if (ui.skill) list = list.filter(o => o.skills.some(s => SGC.sameText(s, ui.skill)));
       if (ui.location) list = list.filter(o => SGC.sameText(o.location, ui.location));
       if (ui.mySkills) list = list.filter(o => SGC.fit(me(), o).shared.length);
@@ -611,6 +621,8 @@
       if (act === 'close-modal') { if (e.target === t || t.tagName === 'BUTTON' || !e.target.closest('[data-modal]')) closeModal(); return; }
       if (act === 'menu') { menu.classList.toggle('hidden'); return; }
       if (act === 'demo-as') { store.useAccount(t.dataset.role); history.replaceState(null, '', location.pathname + '?as=' + t.dataset.role + (t.dataset.role === 'organization' ? '#mine' : '#browse')); if (tour) startTour(); else render(); SG.toast(`You're now ${me().name}`); return; }
+      if (act === 'switch-profile') { store.switchProfile(id); go('#' + (isOrg() ? 'mine' : 'browse')); SG.toast(`You're now using ${me().name}`); return; }
+      if (act === 'add-profile') return busy(t, async () => { await store.addProfile(t.dataset.role); go('#edit'); }, t.dataset.role === 'organization' ? 'Organization profile added. Fill it in.' : 'Volunteer profile added. Fill it in.');
       if (act === 'tour-start') { startTour(); return; }
       if (act === 'tour-next') { tourStep(1); return; }
       if (act === 'tour-prev') { tourStep(-1); return; }

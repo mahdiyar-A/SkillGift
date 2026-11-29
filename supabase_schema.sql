@@ -1,5 +1,6 @@
 -- =====================================================================
--- SkillGift database setup (v2: volunteers + organizations)
+-- SkillGift database setup (v3: one sign-in can hold a volunteer AND an
+-- organization profile)
 -- Paste this whole file into Supabase > SQL Editor and click Run.
 -- Safe to run more than once, and safe on top of the older SkillGift
 -- schema (old tables are left alone and simply no longer used).
@@ -8,10 +9,12 @@
 create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------
--- 1. Profiles: one per account. role = volunteer or organization
+-- 1. Profiles. One sign-in (auth user) can own up to two profiles:
+--    one volunteer and one organization.
 -- ---------------------------------------------------------------------
 create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
   display_name text not null,
   role text not null default 'volunteer' check (role in ('volunteer', 'organization')),
   created_at timestamptz not null default now()
@@ -20,6 +23,26 @@ alter table public.profiles add column if not exists location text not null defa
 alter table public.profiles add column if not exists about text not null default '';
 alter table public.profiles add column if not exists skills text[] not null default '{}';
 alter table public.profiles add column if not exists avatar_url text not null default '';
+-- Upgrade from v2, where profiles.id was the auth user id.
+alter table public.profiles add column if not exists user_id uuid;
+update public.profiles set user_id = id where user_id is null;
+alter table public.profiles alter column user_id set not null;
+alter table public.profiles alter column id set default gen_random_uuid();
+do $$
+declare c text;
+begin
+  -- the profile id no longer has to be an auth user id
+  for c in select con.conname from pg_constraint con
+           join pg_attribute a on a.attrelid = con.conrelid and a.attnum = any(con.conkey)
+           where con.conrelid = 'public.profiles'::regclass and con.contype = 'f' and a.attname = 'id' loop
+    execute format('alter table public.profiles drop constraint %I', c);
+  end loop;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_user_id_fkey') then
+    alter table public.profiles add constraint profiles_user_id_fkey foreign key (user_id) references auth.users(id) on delete cascade;
+  end if;
+end $$;
+create unique index if not exists profiles_user_role_key on public.profiles(user_id, role);
+create index if not exists profiles_user_idx on public.profiles(user_id);
 -- Older versions required an age; it is optional now.
 do $$ begin
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'age') then
@@ -89,7 +112,7 @@ create table if not exists public.comments (
 create index if not exists comments_opp_idx on public.comments(opportunity_id);
 
 -- ---------------------------------------------------------------------
--- 5. New accounts get a profile automatically
+-- 5. New sign-ups get their first profile automatically
 -- ---------------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger
@@ -100,8 +123,9 @@ as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
 begin
-  insert into public.profiles (id, display_name, role, location)
+  insert into public.profiles (id, user_id, display_name, role, location)
   values (
+    new.id,
     new.id,
     coalesce(nullif(trim(meta->>'display_name'), ''), split_part(new.email, '@', 1)),
     case when meta->>'role' = 'organization' then 'organization' else 'volunteer' end,
@@ -117,10 +141,11 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
-insert into public.profiles (id, display_name)
-select u.id, coalesce(nullif(u.raw_user_meta_data->>'display_name', ''), split_part(u.email, '@', 1))
+insert into public.profiles (id, user_id, display_name)
+select u.id, u.id, coalesce(nullif(u.raw_user_meta_data->>'display_name', ''), split_part(u.email, '@', 1))
 from auth.users u
-on conflict (id) do nothing;
+where not exists (select 1 from public.profiles p where p.user_id = u.id)
+on conflict do nothing;
 
 -- ---------------------------------------------------------------------
 -- 6. Row Level Security
@@ -140,56 +165,60 @@ begin
   end loop;
 end $$;
 
-create or replace function public.my_role()
+-- Is this profile one of mine? / What role does a profile have?
+create or replace function public.owns(pid uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (select 1 from public.profiles where id = pid and user_id = auth.uid()) $$;
+create or replace function public.role_of(pid uuid)
 returns text language sql stable security definer set search_path = public
-as $$ select role from public.profiles where id = auth.uid() $$;
+as $$ select role from public.profiles where id = pid $$;
+drop function if exists public.my_role();
 
--- Profiles: everyone can read; you can only edit yourself
+-- Profiles: everyone can read; you can add (max one per role) and edit only your own
 create policy profiles_read on public.profiles for select using (true);
-create policy profiles_insert_own on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy profiles_insert_own on public.profiles for insert to authenticated with check (user_id = auth.uid());
 create policy profiles_update_own on public.profiles for update to authenticated
-  using (id = auth.uid()) with check (id = auth.uid());
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- Opportunities: everyone can read; organizations manage their own
 create policy opp_read on public.opportunities for select using (true);
 create policy opp_insert on public.opportunities for insert to authenticated
-  with check (org_id = auth.uid() and public.my_role() = 'organization' and status = 'open');
+  with check (public.owns(org_id) and public.role_of(org_id) = 'organization' and status = 'open');
 create policy opp_update on public.opportunities for update to authenticated
-  using (org_id = auth.uid()) with check (org_id = auth.uid());
-create policy opp_delete on public.opportunities for delete to authenticated using (org_id = auth.uid());
+  using (public.owns(org_id)) with check (public.owns(org_id));
+create policy opp_delete on public.opportunities for delete to authenticated using (public.owns(org_id));
 
 -- Applications: everyone can read (needed for spots, points and the leaderboard)
 create policy app_read on public.applications for select using (true);
 create policy app_apply on public.applications for insert to authenticated with check (
-  status = 'pending' and (
-    (kind = 'applied' and volunteer_id = auth.uid() and public.my_role() = 'volunteer'
-      and exists (select 1 from public.opportunities o where o.id = opportunity_id and o.status = 'open'))
+  status = 'pending' and public.role_of(volunteer_id) = 'volunteer' and (
+    (kind = 'applied' and public.owns(volunteer_id)
+      and exists (select 1 from public.opportunities o where o.id = opportunity_id and o.status = 'open' and not public.owns(o.org_id)))
     or
-    (kind = 'invited'
-      and exists (select 1 from public.opportunities o where o.id = opportunity_id and o.org_id = auth.uid() and o.status = 'open')
-      and exists (select 1 from public.profiles p where p.id = volunteer_id and p.role = 'volunteer'))
+    (kind = 'invited' and not public.owns(volunteer_id)
+      and exists (select 1 from public.opportunities o where o.id = opportunity_id and o.status = 'open' and public.owns(o.org_id)))
   ));
 create policy app_withdraw on public.applications for delete to authenticated using (
   status = 'pending' and (
-    volunteer_id = auth.uid()
-    or exists (select 1 from public.opportunities o where o.id = opportunity_id and o.org_id = auth.uid())
+    public.owns(volunteer_id)
+    or exists (select 1 from public.opportunities o where o.id = opportunity_id and public.owns(o.org_id))
   ));
 -- Status changes only go through the functions below.
 
 -- Reviews: everyone can read; you can only review someone you finished a job with
 create policy rev_read on public.reviews for select using (true);
 create policy rev_insert on public.reviews for insert to authenticated with check (
-  from_id = auth.uid() and from_id <> to_id and exists (
+  public.owns(from_id) and from_id <> to_id and exists (
     select 1 from public.applications a join public.opportunities o on o.id = a.opportunity_id
     where a.opportunity_id = reviews.opportunity_id and a.status = 'completed'
-      and ((o.org_id = auth.uid() and a.volunteer_id = reviews.to_id)
-        or (a.volunteer_id = auth.uid() and o.org_id = reviews.to_id))
+      and ((o.org_id = reviews.from_id and a.volunteer_id = reviews.to_id)
+        or (a.volunteer_id = reviews.from_id and o.org_id = reviews.to_id))
   ));
 
 -- Comments: everyone can read; signed-in users post and delete their own
 create policy com_read on public.comments for select using (true);
-create policy com_insert on public.comments for insert to authenticated with check (author_id = auth.uid());
-create policy com_delete on public.comments for delete to authenticated using (author_id = auth.uid());
+create policy com_insert on public.comments for insert to authenticated with check (public.owns(author_id));
+create policy com_delete on public.comments for delete to authenticated using (public.owns(author_id));
 
 -- ---------------------------------------------------------------------
 -- 7. Workflow functions (checked on the server)
@@ -204,8 +233,8 @@ begin
   if not found then raise exception 'Application not found'; end if;
   select * into o from public.opportunities where id = a.opportunity_id for update;
   if a.status <> 'pending' then raise exception 'This was already answered'; end if;
-  if a.kind = 'applied' and o.org_id <> auth.uid() then raise exception 'Only the organization can answer this application'; end if;
-  if a.kind = 'invited' and a.volunteer_id <> auth.uid() then raise exception 'Only the invited volunteer can answer this invite'; end if;
+  if a.kind = 'applied' and not public.owns(o.org_id) then raise exception 'Only the organization can answer this application'; end if;
+  if a.kind = 'invited' and not public.owns(a.volunteer_id) then raise exception 'Only the invited volunteer can answer this invite'; end if;
   if p_accept then
     if o.status <> 'open' then raise exception 'This opportunity is closed'; end if;
     select count(*) into taken from public.applications where opportunity_id = o.id and status in ('accepted', 'completed');
@@ -220,7 +249,7 @@ create or replace function public.complete_opportunity(p_opp uuid)
 returns void language plpgsql security definer set search_path = public
 as $$
 begin
-  if not exists (select 1 from public.opportunities where id = p_opp and org_id = auth.uid()) then
+  if not exists (select 1 from public.opportunities where id = p_opp and public.owns(org_id)) then
     raise exception 'Only the organization that posted this can mark it done';
   end if;
   if not exists (select 1 from public.applications where opportunity_id = p_opp and status = 'accepted') then
