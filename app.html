@@ -53,6 +53,17 @@
       const app = SGViews.createApp({ store, mount: document.getElementById('app'), onSignOut: signOut });
       await store.init();
       app.render();
+      // Coming from sign-up with an email that already had an account: add the second profile.
+      let add = null;
+      try { add = JSON.parse(sessionStorage.getItem('sg_add') || 'null'); sessionStorage.removeItem('sg_add'); } catch (e) {}
+      if (add && store.me && (add.role === 'volunteer' || add.role === 'organization')) {
+        const had = (store.myProfiles || []).some(p => p.role === add.role);
+        try {
+          await store.addProfile(add.role, add.name || null, add.location || null);
+          SG.toast(had ? `Switched to your ${add.role} profile` : `Your ${add.role} profile is ready. Fill it in.`, 'success');
+          location.hash = had ? '' : '#edit'; app.render();
+        } catch (e) { SG.toast(SG.friendlyError(e), 'error'); }
+      }
       if (sessionStorage.getItem('sg_welcome')) {
         sessionStorage.removeItem('sg_welcome');
         if (store.me) { SG.toast(`Welcome, ${store.me.name}! Set up your profile first.`, 'success'); location.hash = '#edit'; }

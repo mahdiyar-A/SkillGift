@@ -85,6 +85,7 @@
       mode: 'demo',
       status: 'demo',
       get me() { return me(); },
+      get myProfiles() { return me() ? [me()] : []; },
       data: () => db,
       subscribe(cb) { subs.add(cb); return () => subs.delete(cb); },
       async init() { save(); },
