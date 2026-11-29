@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillGift · Sign in</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="assets/vendor/supabase.min.js"></script>
+  <script src="assets/js/shared.js"></script>
+</head>
+<body class="min-h-screen">
+  <div class="min-h-screen grid lg:grid-cols-2">
+    <!-- Left: story panel -->
+    <aside class="hidden lg:flex relative overflow-hidden brand-grad text-white p-12 flex-col justify-between">
+      <div class="blob w-96 h-96 bg-amber-300 -top-24 -left-24 animate-blob"></div>
+      <div class="blob w-80 h-80 bg-fuchsia-400 bottom-0 right-0 animate-blob" style="animation-delay:-6s"></div>
+      <div class="relative" id="brand-light"></div>
+      <div class="relative max-w-md">
+        <h2 class="text-4xl font-extrabold leading-tight mb-4">Thirty minutes of your skill can change a nonprofit's week.</h2>
+        <p class="text-white/85 mb-8">Your account keeps your gifts, requests, matches and certificate in one place, synced across your devices.</p>
+        <div class="space-y-3 text-sm">
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🧠</span> AI matching that understands what you mean</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">🛡️</span> Ages 13+, no contact info shared, ever</p>
+          <p class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">📜</span> Printable Certificate of Kindness</p>
+        </div>
+      </div>
+      <p class="relative text-xs text-white/70">“Don't just say thanks, give something back.”</p>
+    </aside>
+
+    <!-- Right: form -->
+    <main class="flex flex-col p-6 sm:p-10">
+      <div class="flex items-center justify-between">
+        <span id="brand" class="lg:invisible"></span>
+        <div class="flex items-center gap-2"><a href="demo.html" class="btn btn-ghost btn-sm">Try the demo</a><span id="theme-slot"></span></div>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center py-10">
+        <div class="w-full max-w-md animate-fade-up">
+          <h1 id="title" class="text-3xl font-extrabold mb-1">Welcome back</h1>
+          <p id="subtitle" class="text-sm text-slate-500 dark:text-slate-400 mb-6">Sign in to your SkillGift space.</p>
+
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-white/5 mb-6" role="tablist">
+            <button id="tab-signin" type="button" role="tab" class="py-2 rounded-xl text-sm font-bold transition cursor-pointer">Sign in</button>
+            <button id="tab-signup" type="button" role="tab" class="py-2 rounded-xl text-sm font-bold transition cursor-pointer">Create account</button>
+          </div>
+
+          <div id="msg" class="hidden rounded-xl p-3 text-sm mb-4"></div>
+
+          <form id="auth-form" class="space-y-4" novalidate>
+            <div class="signup-only space-y-4">
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer"><input type="radio" name="role" value="volunteer" class="peer sr-only" checked>
+                  <span class="block rounded-2xl border border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-orange-400 peer-checked:bg-orange-50 dark:peer-checked:bg-orange-500/10">
+                    <span class="text-xl">🙋</span><span class="block text-sm font-bold mt-1">Volunteer</span><span class="block text-xs text-slate-500 dark:text-slate-400">I want to give a skill</span></span></label>
+                <label class="cursor-pointer"><input type="radio" name="role" value="organization" class="peer sr-only">
+                  <span class="block rounded-2xl border border-slate-200 dark:border-white/10 p-3 transition peer-checked:border-emerald-400 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-500/10">
+                    <span class="text-xl">🏠</span><span class="block text-sm font-bold mt-1">Organization</span><span class="block text-xs text-slate-500 dark:text-slate-400">We need a hand</span></span></label>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2"><label class="label" for="name">Display name</label><input id="name" name="name" maxlength="40" class="input" placeholder="Alex Rivera" autocomplete="name"></div>
+                <div><label class="label" for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" class="input" placeholder="16"></div>
+              </div>
+              <div id="org-fields" class="hidden space-y-3">
+                <div><label class="label" for="org">Organization name</label><input id="org" name="org" maxlength="60" class="input" placeholder="Riverdale Animal Shelter"></div>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="nonprofit" class="accent-emerald-600 w-4 h-4" checked> We are a registered nonprofit or community group</label>
+              </div>
+            </div>
+            <div><label class="label" for="email">Email</label><input id="email" name="email" type="email" required class="input" placeholder="you@school.edu" autocomplete="email"></div>
+            <div><label class="label" for="password">Password</label><input id="password" name="password" type="password" required minlength="6" class="input" placeholder="At least 6 characters" autocomplete="current-password"></div>
+            <button id="submit" type="submit" class="btn btn-primary btn-lg w-full">Sign in</button>
+            <p class="signup-only text-xs text-slate-500 dark:text-slate-400 text-center">By joining you confirm you are 13 or older. We never show your email to anyone.</p>
+          </form>
+
+          <div class="mt-8 rounded-2xl border border-dashed border-slate-300 dark:border-white/15 p-4 text-sm flex items-center justify-between gap-3">
+            <span class="text-slate-600 dark:text-slate-300">Just looking around?</span>
+            <a href="demo.html" class="btn btn-dark btn-sm">Open the demo →</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (async function () {
+      'use strict';
+      document.getElementById('brand').innerHTML = SG.brand('index.html');
+      document.getElementById('brand-light').innerHTML = SG.brand('index.html').replace('text-slate-900 dark:text-white', 'text-white').replace('gradient-text', '');
+      document.getElementById('theme-slot').innerHTML = SG.themeButton();
+      SG.wireThemeButtons();
+
+      const client = SG.sb();
+      const params = new URLSearchParams(location.search);
+      const msg = document.getElementById('msg');
+      const form = document.getElementById('auth-form');
+      const submit = document.getElementById('submit');
+      let mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
+
+      function show(text, tone) {
+        msg.textContent = text;
+        msg.className = 'rounded-xl p-3 text-sm mb-4 ' + (tone === 'ok'
+          ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'
+          : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300');
+      }
+      function clear() { msg.className = 'hidden'; }
+
+      function setMode(m) {
+        mode = m;
+        const up = m === 'signup';
+        document.querySelectorAll('.signup-only').forEach(el => el.classList.toggle('hidden', !up));
+        document.getElementById('tab-signin').className = 'py-2 rounded-xl text-sm font-bold transition cursor-pointer ' + (!up ? 'bg-white dark:bg-white/10 shadow-sm' : 'text-slate-500');
+        document.getElementById('tab-signup').className = 'py-2 rounded-xl text-sm font-bold transition cursor-pointer ' + (up ? 'bg-white dark:bg-white/10 shadow-sm' : 'text-slate-500');
+        document.getElementById('title').textContent = up ? 'Create your account' : 'Welcome back';
+        document.getElementById('subtitle').textContent = up ? 'Join in under a minute. Free, forever.' : 'Sign in to your SkillGift space.';
+        submit.textContent = up ? 'Create account' : 'Sign in';
+        document.getElementById('password').autocomplete = up ? 'new-password' : 'current-password';
+        clear();
+      }
+      document.getElementById('tab-signin').onclick = () => setMode('signin');
+      document.getElementById('tab-signup').onclick = () => setMode('signup');
+      form.querySelectorAll('input[name=role]').forEach(r => r.addEventListener('change', () => {
+        document.getElementById('org-fields').classList.toggle('hidden', form.role.value !== 'organization');
+      }));
+      setMode(mode);
+
+      if (!client) { show('Sign-in is unavailable: the Supabase client could not load.'); submit.disabled = true; return; }
+
+      // Already signed in? Go straight to the app.
+      const { data } = await client.auth.getSession();
+      if (data && data.session) { location.replace('app.html'); return; }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        clear();
+        const email = form.email.value.trim();
+        const password = form.password.value;
+        if (!/^\S+@\S+\.\S+$/.test(email)) return show('Please enter a valid email.');
+        if (password.length < 6) return show('Password needs at least 6 characters.');
+
+        submit.disabled = true;
+        const label = submit.textContent;
+        submit.innerHTML = '<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span> Please wait…';
+        try {
+          if (mode === 'signin') {
+            const { error } = await client.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            location.replace('app.html');
+            return;
+          }
+          const age = Number(form.age.value);
+          const role = form.role.value;
+          const name = form.name.value.trim();
+          if (!name) throw new Error('Please add a display name.');
+          if (!age) throw new Error('Please add your age.');
+          if (age < SG.CONFIG.MIN_AGE) throw new Error('SkillGift is only for people aged 13 or older, for online safety.');
+          if (role === 'organization' && !form.org.value.trim()) throw new Error('Please add your organization name.');
+          const { data: res, error } = await client.auth.signUp({
+            email, password,
+            options: {
+              emailRedirectTo: location.origin + location.pathname.replace(/login(\.html)?$/, 'app.html'),
+              data: { display_name: name, age, role, org_name: role === 'organization' ? form.org.value.trim() : null, is_nonprofit: role === 'organization' && form.nonprofit.checked }
+            }
+          });
+          if (error) throw error;
+          if (res.session) {
+            sessionStorage.setItem('sg_welcome', '1');
+            location.replace('app.html');
+            return;
+          }
+          show('Account created! Check your inbox to confirm your email, then sign in here.', 'ok');
+          setMode('signin');
+          form.email.value = email;
+        } catch (err) {
+          show(SG.friendlyError(err));
+        } finally {
+          submit.disabled = false;
+          if (submit.textContent.includes('wait')) submit.textContent = label;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

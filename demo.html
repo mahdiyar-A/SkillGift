@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SkillGift · Live demo</title>
+  <meta name="description" content="Try SkillGift's AI matching with demo roles. No sign-up needed." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/ai.js"></script>
+  <script src="assets/js/store-demo.js"></script>
+  <script src="assets/js/views.js"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+  <script>
+    (function () {
+      'use strict';
+      const store = SGDemo.createDemoStore();
+      const params = new URLSearchParams(location.search);
+      const role = params.get('role');
+      if (role && SGDemo.ROLES.some(r => r.id === role)) store.switchRole(role);
+      SGViews.createApp({ store, mount: document.getElementById('app'), onSignOut: async () => { location.href = 'index.html'; } });
+    })();
+  </script>
+</body>
+</html>

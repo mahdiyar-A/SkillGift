@@ -3,1677 +3,340 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SkillGift — Don't Just Say Thanks, Give Something Back</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F97316'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='38' fill='white'%3ES%3C/text%3E%3C/svg%3E" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-  <script>
-    if (window.tailwind) {
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              cream: '#FFFBF5',
-              warm: {
-                50: '#FFF7ED',
-                100: '#FFEDD5',
-                200: '#FED7AA',
-                500: '#F97316',
-                600: '#EA580C',
-                700: '#C2410C'
-              }
-            }
-          }
-        }
-      };
-    }
-  </script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    @keyframes confettiFall {
-      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
-    }
-    .confetti-piece {
-      position: fixed;
-      top: -12px;
-      width: 10px;
-      height: 10px;
-      z-index: 60;
-      pointer-events: none;
-      animation: confettiFall 2.2s ease-out forwards;
-    }
-    @media print {
-      body * { visibility: hidden; }
-      #certificate-printable, #certificate-printable * { visibility: visible; }
-      #certificate-printable {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        box-shadow: none !important;
-        border: 4px solid #F97316 !important;
-      }
-    }
-  </style>
+  <title>SkillGift · Don't just say thanks, give something back</title>
+  <meta name="description" content="SkillGift uses on-device AI to match students' 30-minute skill gifts with nonprofits that need them." />
+  <meta property="og:title" content="SkillGift" />
+  <meta property="og:description" content="AI-matched skill gifts from students (13+) to nonprofits." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <script src="assets/vendor/supabase.min.js"></script>
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/ai.js"></script>
+  <script src="assets/js/store-demo.js"></script>
 </head>
-<body class="bg-cream text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+<body class="overflow-x-hidden">
 
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 bg-cream/95 dark:bg-slate-900/95 backdrop-blur border-b border-orange-200/70 dark:border-slate-800">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <button id="nav-brand" class="flex items-center gap-2 text-left focus:outline-none cursor-pointer">
-        <span class="w-9 h-9 rounded-xl bg-orange-500 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">S</span>
-        <div>
-          <span class="font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">SkillGift</span>
-          <span class="hidden sm:inline-block ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">Nonprofit Edition</span>
+  <!-- Nav -->
+  <header class="fixed top-0 inset-x-0 z-40">
+    <div class="max-w-6xl mx-auto mt-3 px-4">
+      <div class="glass rounded-2xl px-4 h-14 flex items-center justify-between gap-3 shadow-soft">
+        <span id="brand"></span>
+        <nav class="hidden md:flex items-center gap-1 text-sm">
+          <a href="#how" class="nav-pill">How it works</a>
+          <a href="#ai" class="nav-pill">AI matching</a>
+          <a href="#impact" class="nav-pill">Impact</a>
+          <a href="#trust" class="nav-pill">Safety</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          <span id="theme-slot"></span>
+          <a id="nav-signin" href="login.html" class="hidden sm:inline-flex btn btn-ghost btn-sm">Sign in</a>
+          <a id="nav-cta" href="demo.html" class="btn btn-primary btn-sm">Try the demo</a>
         </div>
-      </button>
-
-      <!-- Desktop Nav -->
-      <nav class="hidden md:flex items-center gap-1" aria-label="Main navigation">
-        <button data-view="home" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Home</button>
-        <button data-view="offer" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Offer</button>
-        <button data-view="request" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Request</button>
-        <button data-view="wall" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">Wall of Thanks</button>
-        <button data-view="profile" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold transition">My Impact</button>
-      </nav>
-
-      <!-- Right Controls -->
-      <div class="flex items-center gap-2">
-        <span id="db-status-pill" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-semibold">
-          <span id="db-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span id="db-status-label">Live Sync</span>
-        </span>
-        <button id="demo-user-btn" class="text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-orange-100/80 hover:bg-orange-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium border border-orange-200 dark:border-slate-700 truncate max-w-[160px] cursor-pointer" title="Switch demo role or sign in">
-          Role: <span id="demo-user-label">Teen Volunteer</span>
-        </button>
-        <button id="dark-mode-btn" class="p-2 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 transition cursor-pointer" aria-label="Toggle dark mode" title="Toggle dark mode">
-          <svg id="icon-moon" class="w-4 h-4 text-slate-700 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-          <svg id="icon-sun" class="w-4 h-4 text-amber-300 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-        </button>
-        <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="Open menu">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile Nav Drawer -->
-    <div id="mobile-nav" class="hidden md:hidden border-t border-orange-200/70 dark:border-slate-800 px-4 py-2 bg-cream dark:bg-slate-900">
-      <div class="flex flex-wrap gap-1.5">
-        <button data-view="home" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Home</button>
-        <button data-view="offer" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Offer</button>
-        <button data-view="request" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Request</button>
-        <button data-view="wall" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">Wall of Thanks</button>
-        <button data-view="profile" class="nav-link px-3 py-2 rounded-lg text-sm font-semibold">My Impact</button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main id="app-main" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8"></main>
+  <!-- Hero -->
+  <section class="relative overflow-x-clip pt-32 pb-20 sm:pt-40 sm:pb-28">
+    <div class="absolute inset-0 grid-bg"></div>
+    <div class="blob w-[28rem] h-[28rem] bg-orange-300 -top-20 -left-32 animate-blob"></div>
+    <div class="blob w-[26rem] h-[26rem] bg-fuchsia-300 top-20 -right-32 animate-blob" style="animation-delay:-4s"></div>
+    <div class="blob w-80 h-80 bg-rose-300 bottom-0 left-1/3 animate-blob" style="animation-delay:-8s"></div>
 
-  <!-- Footer -->
-  <footer class="border-t border-orange-200/70 dark:border-slate-800 mt-12 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p>SkillGift &middot; Built for students (13+) helping nonprofits. Deterministic matching + Supabase Realtime (Zero AI APIs).</p>
-      <button id="reset-demo-btn" class="px-3 py-1.5 rounded-lg border border-orange-200 dark:border-slate-700 hover:bg-orange-100 dark:hover:bg-slate-800 font-medium text-slate-700 dark:text-slate-300 transition cursor-pointer">
-        Reset Local Data
-      </button>
+    <div class="relative max-w-6xl mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
+      <div class="animate-fade-up">
+        <a href="#ai" class="inline-flex items-center gap-2 rounded-full glass px-3 py-1.5 text-xs font-semibold mb-6 hover:shadow-md transition">
+          <span class="chip brand-grad text-white !py-0.5">New</span> On-device AI matching · no API key, no tracking →
+        </a>
+        <h1 class="text-5xl sm:text-6xl font-extrabold leading-[1.05] mb-6">Don't just say thanks.<br><span class="gradient-text">Give something back.</span></h1>
+        <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">Students 13+ donate 30-minute skill gifts (design, translation, tutoring, tech help) and SkillGift's AI matches them with nonprofits that need exactly that.</p>
+        <div class="flex flex-col sm:flex-row gap-3 mb-8">
+          <a href="demo.html" class="btn btn-primary btn-lg">Try the live demo · no sign-up</a>
+          <a id="hero-account" href="login.html?mode=signup" class="btn btn-ghost btn-lg">Create free account</a>
+        </div>
+        <div class="flex items-center gap-4 text-sm text-slate-500 dark:text-slate-400">
+          <div class="flex -space-x-2" id="hero-avatars"></div>
+          <span><b id="hero-count" class="text-slate-800 dark:text-slate-100">…</b> skills on offer right now</span>
+        </div>
+      </div>
+
+      <!-- Animated match visual -->
+      <div class="relative animate-fade-up" style="animation-delay:.15s">
+        <div class="card p-5 sm:p-6 shadow-2xl relative z-10 animate-float">
+          <div class="flex items-center gap-3 mb-4">
+            <span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-400 to-rose-500 flex items-center justify-center text-xl">🎨</span>
+            <div><p class="text-xs text-slate-500 dark:text-slate-400">Riverdale Animal Shelter · Nonprofit</p>
+            <p class="font-bold text-sm">“Something eye-catching for our dog adoption weekend”</p></div>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-semibold text-violet-600 dark:text-violet-300 mb-3"><span class="w-2 h-2 rounded-full bg-violet-500 animate-pulse"></span> AI understood: <span class="chip chip-violet">Design</span> <span class="chip chip-violet">flyer / poster</span></div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-3 rounded-xl p-3 ring-2 ring-orange-400 bg-orange-50/60 dark:bg-orange-500/10">
+              <span class="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-rose-500 text-white text-xs font-bold flex items-center justify-center">MC</span>
+              <div class="flex-1"><p class="text-sm font-bold">Maya Chen <span class="text-xs font-normal text-slate-400">· 16</span></p><p class="text-xs text-slate-500 dark:text-slate-400">Adoption posters & social cards</p></div>
+              <span class="text-lg font-display font-extrabold gradient-text">94%</span>
+            </div>
+            <div class="flex items-center gap-3 rounded-xl p-3 bg-slate-50 dark:bg-white/5">
+              <span class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-white text-xs font-bold flex items-center justify-center">NK</span>
+              <div class="flex-1"><p class="text-sm font-bold">Noah Kim <span class="text-xs font-normal text-slate-400">· 17</span></p><p class="text-xs text-slate-500 dark:text-slate-400">Websites & Google Forms</p></div>
+              <span class="text-lg font-display font-extrabold text-slate-400">41%</span>
+            </div>
+          </div>
+          <div class="mt-4 grid grid-cols-5 gap-1.5">
+            <div class="h-1.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"></div><div class="h-1.5 rounded-full brand-grad"></div><div class="h-1.5 rounded-full brand-grad opacity-70"></div><div class="h-1.5 rounded-full brand-grad opacity-50"></div><div class="h-1.5 rounded-full brand-grad opacity-30"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">meaning · category · keywords · time · fairness</p>
+        </div>
+        <div class="card p-4 absolute -bottom-8 -left-6 w-60 shadow-xl z-20 hidden sm:block rotate-[-3deg]">
+          <p class="text-xs font-bold text-emerald-600 mb-1">💌 Thank-you posted</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300">“Your flyer helped 6 pups find foster homes!”</p>
+        </div>
+        <div class="card p-3 absolute -top-6 -right-4 shadow-xl z-20 hidden sm:flex items-center gap-2 rotate-[4deg]">
+          <span class="text-xl">📜</span><span class="text-xs font-bold">Certificate earned</span>
+        </div>
+      </div>
     </div>
+  </section>
+
+  <!-- Live numbers -->
+  <section id="impact" class="relative max-w-6xl mx-auto px-4 -mt-6 mb-24">
+    <div class="card p-6 sm:p-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center reveal">
+      <div><p class="text-4xl font-display font-extrabold gradient-text" data-stat="gifts">0</p><p class="text-sm text-slate-500 dark:text-slate-400">gifts completed</p></div>
+      <div><p class="text-4xl font-display font-extrabold gradient-text" data-stat="hours">0</p><p class="text-sm text-slate-500 dark:text-slate-400">hours donated</p></div>
+      <div><p class="text-4xl font-display font-extrabold gradient-text" data-stat="nonprofits">0</p><p class="text-sm text-slate-500 dark:text-slate-400">nonprofits helped</p></div>
+      <div><p class="text-4xl font-display font-extrabold gradient-text" data-stat="open">0</p><p class="text-sm text-slate-500 dark:text-slate-400">open requests</p></div>
+      <p id="stats-source" class="col-span-full text-xs text-slate-400"></p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="max-w-6xl mx-auto px-4 mb-28">
+    <div class="text-center max-w-2xl mx-auto mb-12 reveal">
+      <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">How it works</p>
+      <h2 class="text-4xl font-extrabold">From “we need help” to “thank you” in three steps</h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-5">
+      <div class="card card-hover p-6 reveal">
+        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-400 to-rose-500 text-white flex items-center justify-center text-2xl mb-4 shadow-glow">🎁</span>
+        <h3 class="text-lg font-bold mb-1">1. Offer a skill</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Teens share 15 to 60 minutes of something they're good at. Age 13+ is checked by the database, not just the form.</p>
+      </div>
+      <div class="card card-hover p-6 reveal" style="transition-delay:.08s">
+        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center text-2xl mb-4">🧠</span>
+        <h3 class="text-lg font-bold mb-1">2. AI finds the best fit</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400">A nonprofit describes a task in plain words. Semantic AI ranks every volunteer and explains its top 3.</p>
+      </div>
+      <div class="card card-hover p-6 reveal" style="transition-delay:.16s">
+        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white flex items-center justify-center text-2xl mb-4">💌</span>
+        <h3 class="text-lg font-bold mb-1">3. Thank & celebrate</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400">The nonprofit posts a thank-you to the public wall and the volunteer earns a printable Certificate of Kindness.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI playground -->
+  <section id="ai" class="relative overflow-hidden mb-28">
+    <div class="absolute inset-0 bg-slate-950"></div>
+    <div class="blob w-[30rem] h-[30rem] bg-fuchsia-600 -top-20 right-0 !opacity-30"></div>
+    <div class="blob w-[24rem] h-[24rem] bg-orange-500 bottom-0 -left-20 !opacity-25"></div>
+    <div class="relative max-w-6xl mx-auto px-4 py-20 text-white">
+      <div class="grid lg:grid-cols-5 gap-10">
+        <div class="lg:col-span-2 reveal">
+          <p class="text-xs font-bold uppercase tracking-wider text-fuchsia-300 mb-2">The AI under the hood</p>
+          <h2 class="text-4xl font-extrabold mb-4">It understands what you <i>mean</i>, not just what you type.</h2>
+          <p class="text-slate-300 mb-6">“Something eye-catching for our dog adoption weekend” never says <i>design</i> or <i>flyer</i>, and keyword search misses it. SkillGift's hybrid ranker gets it right.</p>
+          <ul class="space-y-4 text-sm">
+            <li class="flex gap-3"><span class="text-xl">🧠</span><span><b>Semantic embeddings, on your device.</b> BAAI's open-source bge-small-en-v1.5 model runs in the browser with Transformers.js. No key, and no text leaves the device.</span></li>
+            <li class="flex gap-3"><span class="text-xl">⚖️</span><span><b>Hybrid, explainable score.</b> Meaning 45 + category 25 + keywords 15 + time 10 + fairness 5, so new volunteers get their first chance.</span></li>
+            <li class="flex gap-3"><span class="text-xl">✨</span><span><b>Open-weight LLMs.</b> MiniMax M2.7, with gpt-oss-120b and Qwen 3.8 as automatic backups, writes the "why this match", tidies messy requests and drafts thank-you notes. The key stays server-side.</span></li>
+            <li class="flex gap-3"><span class="text-xl">🛟</span><span><b>Never breaks on stage.</b> Offline? A deterministic keyword + synonym engine takes over.</span></li>
+          </ul>
+        </div>
+
+        <div class="lg:col-span-3 reveal" style="transition-delay:.1s">
+          <div class="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <p class="font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> Try it: live matching playground</p>
+              <span id="pg-model" class="chip bg-white/10 text-slate-200 text-[11px]">loading model…</span>
+            </div>
+            <form id="pg-form" class="flex flex-col sm:flex-row gap-2 mb-3">
+              <input id="pg-input" class="input !bg-white/10 !border-white/15 !text-white placeholder:!text-slate-400 flex-1" value="Something eye-catching for our dog adoption weekend" maxlength="200" aria-label="Describe a request">
+              <button class="btn btn-primary" type="submit">Match</button>
+            </form>
+            <div class="flex flex-wrap gap-1.5 mb-4" id="pg-examples"></div>
+            <div id="pg-progress" class="hidden mb-4"><div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="pg-bar" class="h-full brand-grad transition-all" style="width:0%"></div></div><p class="text-[11px] text-slate-400 mt-1">Downloading the open-source model once (~34 MB), then it's cached.</p></div>
+            <div id="pg-results" class="space-y-2"></div>
+            <p id="pg-meta" class="text-[11px] text-slate-400 mt-3"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What you can give (same categories as the app) -->
+  <section class="max-w-6xl mx-auto px-4 mb-28">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 reveal">
+      <div><p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">What you can give</p><h2 class="text-4xl font-extrabold">Six ways to help</h2></div>
+      <a href="demo.html#offer" class="btn btn-ghost">Offer a skill →</a>
+    </div>
+    <div id="cat-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- Wall preview -->
+  <section class="max-w-6xl mx-auto px-4 mb-28">
+    <div class="text-center max-w-2xl mx-auto mb-10 reveal">
+      <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">Wall of Thanks</p>
+      <h2 class="text-4xl font-extrabold">Gratitude you can see</h2>
+    </div>
+    <div id="wall-preview" class="grid md:grid-cols-3 gap-4"></div>
+  </section>
+
+  <!-- Trust -->
+  <section id="trust" class="max-w-6xl mx-auto px-4 mb-28">
+    <div class="card p-8 sm:p-10 grid md:grid-cols-3 gap-8 reveal">
+      <div><span class="text-3xl">🛡️</span><h3 class="font-bold mt-2 mb-1">13+ enforced in the database</h3><p class="text-sm text-slate-600 dark:text-slate-400">Age checks run in Postgres triggers, so a tampered page can't skip them.</p></div>
+      <div><span class="text-3xl">🔒</span><h3 class="font-bold mt-2 mb-1">Your data is yours</h3><p class="text-sm text-slate-600 dark:text-slate-400">Row-level security: only you can post or remove your gifts and requests. Matches go through server-checked functions.</p></div>
+      <div><span class="text-3xl">🙈</span><h3 class="font-bold mt-2 mb-1">No contact info, ever</h3><p class="text-sm text-slate-600 dark:text-slate-400">Emails stay private and matching happens inside SkillGift. The AI only ever sees task text.</p></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="max-w-6xl mx-auto px-4 mb-16">
+    <div class="relative overflow-hidden rounded-3xl brand-grad text-white p-10 sm:p-14 text-center shadow-glow reveal">
+      <div class="blob w-72 h-72 bg-amber-300 -top-20 -left-10"></div>
+      <div class="blob w-72 h-72 bg-fuchsia-400 -bottom-24 right-0"></div>
+      <h2 class="relative text-4xl sm:text-5xl font-extrabold mb-4">Your 30 minutes matter.</h2>
+      <p class="relative text-white/85 mb-8 max-w-xl mx-auto">Click through the whole flow in the demo, or create an account and post your first skill gift.</p>
+      <div class="relative flex flex-col sm:flex-row justify-center gap-3">
+        <a href="demo.html" class="btn btn-lg bg-white text-rose-600 hover:bg-orange-50">Open the demo</a>
+        <a href="login.html?mode=signup" class="btn btn-lg bg-white/15 border border-white/30 hover:bg-white/25">Create account</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="max-w-6xl mx-auto px-4 pb-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
+    <span id="brand-foot"></span>
+    <p>Built with Supabase (Auth · Postgres RLS · Realtime) · Transformers.js · bge-small · MiniMax M2.7 · gpt-oss · Qwen · Vercel</p>
   </footer>
 
-  <!-- Demo Role Switcher & Supabase Auth Modal -->
-  <div id="user-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg">Demo Role &amp; Account</h3>
-        <button id="close-user-modal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer">&times;</button>
-      </div>
-
-      <!-- Signed-in banner -->
-      <div id="auth-signed-in-box" class="hidden rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3 flex items-center justify-between gap-2">
-        <div>
-          <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Authenticated Account</p>
-          <p id="auth-user-email" class="text-xs text-emerald-700 dark:text-emerald-400"></p>
-        </div>
-        <button id="auth-signout-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 cursor-pointer">
-          Sign Out
-        </button>
-      </div>
-
-      <!-- Mode Tabs -->
-      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-orange-50 dark:bg-slate-800">
-        <button id="tab-guest-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer">1-Click Demo Roles</button>
-        <button id="tab-auth-btn" type="button" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">Email Sign In / Up</button>
-      </div>
-
-      <!-- Demo Role Switcher Form -->
-      <form id="user-switch-form" class="space-y-3">
-        <p class="text-xs text-slate-500 dark:text-slate-400">Pick a preset demo profile to test 13+ safety checks and nonprofit workflows in 1 click:</p>
-        <div class="grid grid-cols-2 gap-2" id="preset-roles">
-          <button type="button" data-rname="Maya Chen" data-rage="16" data-rlabel="Teen Volunteer (16)" class="role-preset-btn p-2.5 rounded-xl border border-orange-200 dark:border-slate-700 bg-orange-50/60 dark:bg-slate-800 text-left hover:border-orange-400 cursor-pointer">
-            <p class="text-xs font-bold">Teen Volunteer</p>
-            <p class="text-[11px] text-slate-500">Maya Chen &middot; Age 16</p>
-          </button>
-          <button type="button" data-rname="Leo (Test Under-13)" data-rage="11" data-rlabel="Under-13 Blocked Test" class="role-preset-btn p-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50/50 dark:bg-red-950/30 text-left hover:border-red-400 cursor-pointer">
-            <p class="text-xs font-bold text-red-700 dark:text-red-300">Under-13 Test</p>
-            <p class="text-[11px] text-red-600/80 dark:text-red-400">Age 11 (Tests Block)</p>
-          </button>
-          <button type="button" data-rname="Riverdale Animal Shelter" data-rage="18" data-rlabel="Verified Nonprofit" class="role-preset-btn p-2.5 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/30 text-left hover:border-emerald-400 cursor-pointer">
-            <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Verified Nonprofit</p>
-            <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400">Riverdale Shelter</p>
-          </button>
-          <button type="button" data-rname="Jordan (Student)" data-rage="14" data-rlabel="Student Requester" class="role-preset-btn p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-left hover:border-orange-400 cursor-pointer">
-            <p class="text-xs font-bold">Student Requester</p>
-            <p class="text-[11px] text-slate-500">Jordan &middot; Age 14</p>
-          </button>
-        </div>
-        <div class="pt-1">
-          <label class="block text-xs font-semibold mb-1" for="user-switch-input">Or custom demo name</label>
-          <input id="user-switch-input" type="text" required maxlength="40" placeholder="Enter your name (e.g., Maya Chen)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition cursor-pointer">
-          Apply Demo Profile
-        </button>
-      </form>
-
-      <!-- Supabase Email/Password Auth Panel -->
-      <div id="supabase-auth-box" class="hidden space-y-3">
-        <div id="auth-not-connected-msg" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-300">
-          Running in offline preview mode.
-        </div>
-        <form id="auth-email-form" class="space-y-3">
-          <div id="auth-error-msg" class="hidden rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-2.5 text-xs text-red-700 dark:text-red-300 font-medium"></div>
-          <div>
-            <label class="block text-xs font-semibold mb-1" for="auth-name-input">Display Name (for Sign Up)</label>
-            <input id="auth-name-input" type="text" maxlength="40" placeholder="e.g., Alex Rivera" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1" for="auth-email-input">Email</label>
-            <input id="auth-email-input" type="email" required placeholder="you@school.edu" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1" for="auth-password-input">Password (6+ chars)</label>
-            <input id="auth-password-input" type="password" required minlength="6" placeholder="••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="auth-login-btn" type="submit" class="py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition cursor-pointer">
-              Log In
-            </button>
-            <button id="auth-signup-btn" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
-              Sign Up
-            </button>
-          </div>
-          <button id="auth-magic-btn" type="button" class="w-full py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition cursor-pointer">
-            Or Send Magic Link to Email
-          </button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
-
   <script>
-    (function () {
+    (async function () {
       'use strict';
+      const { esc, CATEGORIES, CATEGORY_META } = SG;
+      document.getElementById('brand').innerHTML = SG.brand('index.html');
+      document.getElementById('brand-foot').innerHTML = SG.brand('index.html');
+      document.getElementById('theme-slot').innerHTML = SG.themeButton();
+      SG.wireThemeButtons();
+      SG.revealOnScroll();
 
-      const DEFAULT_SUPABASE_URL = 'https://llqkccxztphntpktdqzo.supabase.co';
-      const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_iQBSuFjM6VVrMYlIn40Gog_JhAaczNv';
+      const params = new URLSearchParams(location.search);
+      if (params.get('signedout')) { SG.toast('You are signed out. See you soon! 👋'); history.replaceState(null, '', location.pathname); }
 
-      const STORAGE_KEY = 'skillgift_demo_v2';
-      const CATEGORIES = ['Tutoring', 'Design', 'Writing', 'Translation', 'Tech Help', 'Other'];
-
-      const SYNONYMS = {
-        flyer: ['poster', 'brochure', 'graphic', 'leaflet', 'canva', 'banner'],
-        poster: ['flyer', 'graphic', 'banner', 'design'],
-        translate: ['translation', 'spanish', 'french', 'bilingual', 'language', 'sign'],
-        translation: ['translate', 'spanish', 'french', 'bilingual', 'language'],
-        spanish: ['translate', 'translation', 'bilingual'],
-        french: ['translate', 'translation', 'bilingual'],
-        math: ['algebra', 'geometry', 'calculus', 'homework', 'tutor', 'tutoring'],
-        algebra: ['math', 'tutoring', 'homework'],
-        write: ['writing', 'proofread', 'newsletter', 'essay', 'grant', 'copy', 'edit'],
-        writing: ['write', 'proofread', 'newsletter', 'grant', 'edit'],
-        proofread: ['edit', 'writing', 'newsletter', 'grammar'],
-        newsletter: ['writing', 'proofread', 'email', 'update'],
-        tech: ['website', 'web', 'html', 'computer', 'tablet', 'wifi', 'setup', 'spreadsheet'],
-        website: ['web', 'html', 'tech', 'site', 'page'],
-        shelter: ['animal', 'pet', 'dog', 'cat', 'adoption', 'rescue'],
-        animal: ['shelter', 'pet', 'dog', 'cat', 'adoption'],
-        food: ['pantry', 'bank', 'meal', 'hunger', 'donation'],
-        pantry: ['food', 'bank', 'sign', 'donation']
-      };
-
-      const STOP_WORDS = new Set([
-        'a', 'an', 'the', 'and', 'or', 'for', 'to', 'of', 'in', 'on', 'with',
-        'need', 'needs', 'help', 'our', 'we', 'my', 'is', 'are', 'that', 'this',
-        'can', 'will', 'small', 'local', 'some', 'from', 'into', 'your'
-      ]);
-
-      function createSeedState() {
-        return {
-          currentUser: 'Maya Chen',
-          currentAge: 16,
-          darkMode: false,
-          activeRequestId: null,
-          activeMatchId: null,
-          filterCategory: 'All',
-          wallCategory: 'All',
-          wallNonprofitOnly: false,
-          gifts: [
-            { id: 'g1', giverName: 'Maya Chen', age: 17, category: 'Design', description: 'Can design clean event flyers, adoption posters, or social cards for nonprofits.', minutes: 30, status: 'available' },
-            { id: 'g2', giverName: 'Liam Patel', age: 16, category: 'Translation', description: 'Bilingual English and Spanish translation for community signs, pantry labels, and handouts.', minutes: 30, status: 'available' },
-            { id: 'g3', giverName: 'Sofia Rodriguez', age: 18, category: 'Tutoring', description: 'Patient algebra, geometry, and middle-school math homework tutoring.', minutes: 60, status: 'available' },
-            { id: 'g4', giverName: 'Noah Kim', age: 17, category: 'Tech Help', description: 'Website fixes, Google Forms setup, and tablet or Wi-Fi troubleshooting guides.', minutes: 30, status: 'available' },
-            { id: 'g5', giverName: 'Aisha Mohammed', age: 16, category: 'Writing', description: 'Proofreading nonprofit newsletters, volunteer guides, and short grant blurbs.', minutes: 30, status: 'available' },
-            { id: 'g6', giverName: 'Lucas Tremblay', age: 19, category: 'Translation', description: 'English to French translation for community flyers, welcome sheets, and food bank signs.', minutes: 30, status: 'available' }
-          ],
-          requests: [
-            { id: 'r1', requesterName: 'Riverdale Animal Shelter', isNonprofit: true, category: 'Design', description: 'Need a bright adoption flyer and poster for our weekend cat & dog shelter event.', minutes: 30, status: 'open' },
-            { id: 'r2', requesterName: 'Harbor Community Food Bank', isNonprofit: true, category: 'Translation', description: 'Need Spanish and French translation for 3 short food pantry welcome signs.', minutes: 30, status: 'open' }
-          ],
-          matches: [],
-          thanks: [
-            { id: 't1', matchId: 'seed1', giverName: 'Maya Chen', requesterName: 'Paws & Care Rescue', isNonprofit: true, skill: 'Design', note: 'Thank you Maya! The adoption flyer you designed helped 6 rescue pups find foster homes this weekend.', createdAt: 'Nov 26, 2026', minutes: 30 },
-            { id: 't2', matchId: 'seed2', giverName: 'Liam Patel', requesterName: 'Eastside Food Pantry', isNonprofit: true, skill: 'Translation', note: 'Liam, your Spanish pantry signs made our new families feel immediately welcomed!', createdAt: 'Nov 25, 2026', minutes: 30 }
-          ]
-        };
-      }
-
-      function loadState() {
+      // ---------- data: live from Supabase, demo seed as fallback ----------
+      const seed = SGDemo.seed();
+      let data = { gifts: seed.gifts, requests: seed.requests, thanks: seed.thanks, source: 'demo' };
+      const client = SG.sb();
+      if (client) {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createSeedState();
-          const parsed = JSON.parse(raw);
-          if (!parsed || !Array.isArray(parsed.gifts) || !Array.isArray(parsed.thanks)) {
-            return createSeedState();
+          const { data: s } = await client.auth.getSession();
+          if (s && s.session) {
+            const cta = document.getElementById('nav-cta');
+            cta.textContent = 'Open my space'; cta.href = 'app.html';
+            document.getElementById('nav-signin').classList.add('hidden');
+            const ha = document.getElementById('hero-account'); ha.textContent = 'Open my space'; ha.href = 'app.html';
           }
-          return parsed;
-        } catch (e) {
-          return createSeedState();
-        }
-      }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {}
-      }
-
-      let state = loadState();
-      let currentView = 'home';
-      let sbClient = null;
-      let sbRealtimeChannel = null;
-      let isLiveDb = false;
-
-      if (state.darkMode) {
-        document.documentElement.classList.add('dark');
-      }
-
-      function updateDbBadge() {
-        const dot = document.getElementById('db-dot');
-        const label = document.getElementById('db-status-label');
-        const pill = document.getElementById('db-status-pill');
-        const notConn = document.getElementById('auth-not-connected-msg');
-        if (isLiveDb) {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-          label.textContent = 'Live Sync';
-          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-semibold';
-          notConn.classList.add('hidden');
-        } else {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-          label.textContent = 'Preview Mode';
-          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 font-semibold';
-          notConn.classList.remove('hidden');
-        }
-      }
-
-      function updateAuthUi(session) {
-        const signedInBox = document.getElementById('auth-signed-in-box');
-        const emailLabel = document.getElementById('auth-user-email');
-        if (session && session.user) {
-          const display = (session.user.user_metadata && session.user.user_metadata.display_name)
-            || (session.user.email ? session.user.email.split('@')[0] : 'Member');
-          state.currentUser = display;
-          saveState();
-          emailLabel.textContent = session.user.email || display;
-          signedInBox.classList.remove('hidden');
-        } else {
-          signedInBox.classList.add('hidden');
-        }
-        updateNavHighlight();
-      }
-
-      function mapGiftFromDb(row) {
-        return {
-          id: row.id,
-          giverName: row.giver_name,
-          age: row.age,
-          category: row.category,
-          description: row.description,
-          minutes: row.minutes,
-          status: row.status
-        };
-      }
-
-      function mapRequestFromDb(row) {
-        return {
-          id: row.id,
-          requesterName: row.requester_name,
-          isNonprofit: row.is_nonprofit,
-          category: row.category,
-          description: row.description,
-          minutes: row.minutes,
-          status: row.status
-        };
-      }
-
-      function mapThanksFromDb(row) {
-        return {
-          id: row.id,
-          matchId: row.match_id,
-          giverName: row.giver_name,
-          requesterName: row.requester_name,
-          isNonprofit: row.is_nonprofit,
-          skill: row.skill,
-          note: row.note,
-          minutes: row.minutes || 30,
-          createdAt: row.created_at ? new Date(row.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Today'
-        };
-      }
-
-      async function syncFromSupabase() {
-        if (!sbClient) return;
-        try {
-          const [gRes, rRes, tRes] = await Promise.all([
-            sbClient.from('gifts').select('*').order('created_at', { ascending: false }),
-            sbClient.from('requests').select('*').order('created_at', { ascending: false }),
-            sbClient.from('thanks').select('*').order('created_at', { ascending: false })
-          ]);
-          if (gRes.error || rRes.error || tRes.error) {
-            throw gRes.error || rRes.error || tRes.error;
-          }
-          state.gifts = (gRes.data || []).map(mapGiftFromDb);
-          state.requests = (rRes.data || []).map(mapRequestFromDb);
-          state.thanks = (tRes.data || []).map(mapThanksFromDb);
-          saveState();
-          render();
-        } catch (err) {
-          showToast('Supabase sync error: ' + (err.message || 'check tables'), 'error');
-        }
-      }
-
-      async function initSupabase() {
-        if (!DEFAULT_SUPABASE_URL || !DEFAULT_SUPABASE_ANON_KEY || !window.supabase || !window.supabase.createClient) {
-          isLiveDb = false;
-          updateDbBadge();
-          return;
-        }
-        try {
-          sbClient = window.supabase.createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
-          const { data: sessionData } = await sbClient.auth.getSession();
-          updateAuthUi(sessionData ? sessionData.session : null);
-
-          sbClient.auth.onAuthStateChange((_event, session) => {
-            updateAuthUi(session);
-          });
-
-          isLiveDb = true;
-          updateDbBadge();
-          await syncFromSupabase();
-
-          if (sbRealtimeChannel) {
-            sbClient.removeChannel(sbRealtimeChannel);
-          }
-          sbRealtimeChannel = sbClient
-            .channel('skillgift-realtime')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'gifts' }, () => syncFromSupabase())
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, () => syncFromSupabase())
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'thanks' }, () => syncFromSupabase())
-            .subscribe();
-        } catch (e) {
-          isLiveDb = false;
-          updateDbBadge();
-        }
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function copyText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => {
-            showToast('Copied to clipboard!');
-          }).catch(() => fallbackCopy(text));
-        } else {
-          fallbackCopy(text);
-        }
-      }
-
-      function fallbackCopy(text) {
-        try {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          ta.remove();
-          showToast('Copied to clipboard!');
-        } catch (e) {
-          showToast('Could not copy automatically.', 'error');
-        }
-      }
-
-      function launchConfetti() {
-        const colors = ['#F97316', '#10B981', '#F59E0B', '#FB923C', '#34D399'];
-        for (let i = 0; i < 28; i++) {
-          const el = document.createElement('div');
-          el.className = 'confetti-piece rounded-xs';
-          el.style.left = Math.random() * 100 + 'vw';
-          el.style.backgroundColor = colors[i % colors.length];
-          el.style.animationDelay = (Math.random() * 0.35) + 's';
-          document.body.appendChild(el);
-          setTimeout(() => el.remove(), 2600);
-        }
-      }
-
-      function showToast(message, type) {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        const bg = type === 'error'
-          ? 'bg-red-600 text-white'
-          : 'bg-slate-900 dark:bg-orange-500 text-white';
-        toast.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-200`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          setTimeout(() => toast.remove(), 250);
-        }, 3000);
-      }
-
-      function tokenize(text) {
-        return String(text || '')
-          .toLowerCase()
-          .replace(/[^a-z0-9\s]/g, ' ')
-          .split(/\s+/)
-          .filter(w => w.length > 2 && !STOP_WORDS.has(w));
-      }
-
-      function expandTokens(tokens) {
-        const set = new Set(tokens);
-        tokens.forEach(t => {
-          if (SYNONYMS[t]) {
-            SYNONYMS[t].forEach(syn => set.add(syn));
-          }
-        });
-        return set;
-      }
-
-      function computeMatchesForRequest(req) {
-        const availableGifts = state.gifts.filter(g => g.status === 'available');
-        const reqTokens = tokenize(req.description);
-        const reqExpanded = expandTokens(reqTokens);
-
-        const scored = availableGifts.map(gift => {
-          let catPts = 0;
-          let kwPts = 0;
-          let timePts = 0;
-          const reasons = [];
-
-          if (gift.category === req.category) {
-            catPts = 50;
-            reasons.push(`matches ${req.category}`);
-          } else if (gift.category === 'Other' || req.category === 'Other') {
-            catPts = 15;
-            reasons.push(`offers flexible ${gift.category} support`);
-          } else {
-            reasons.push(`brings ${gift.category} skills`);
-          }
-
-          const giftTokens = tokenize(gift.description);
-          const giftExpanded = expandTokens(giftTokens);
-          const directOverlap = [];
-          const synonymOverlap = [];
-
-          reqTokens.forEach(rt => {
-            if (giftTokens.includes(rt)) {
-              if (!directOverlap.includes(rt)) directOverlap.push(rt);
-            } else if (giftExpanded.has(rt)) {
-              if (!synonymOverlap.includes(rt)) synonymOverlap.push(rt);
-            }
-          });
-          giftTokens.forEach(gt => {
-            if (reqExpanded.has(gt) && !directOverlap.includes(gt) && !synonymOverlap.includes(gt)) {
-              synonymOverlap.push(gt);
-            }
-          });
-
-          const totalHits = directOverlap.length * 2 + synonymOverlap.length;
-          kwPts = Math.min(30, totalHits * 8);
-
-          const displayHits = [...directOverlap, ...synonymOverlap].slice(0, 2);
-          if (displayHits.length > 0) {
-            reasons.push(`overlaps on ${displayHits.map(w => `'${w}'`).join(' & ')}`);
-          }
-
-          if (Number(gift.minutes) >= Number(req.minutes)) {
-            timePts = 20;
-            reasons.push(`fits your ${req.minutes}-min window`);
-          } else {
-            timePts = 10;
-            reasons.push(`offers ${gift.minutes} mins to get started`);
-          }
-
-          const finalScore = Math.min(100, Math.max(15, catPts + kwPts + timePts));
-          const reasonSentence = `${gift.giverName} ${reasons.join(', ')}.`;
-
-          return {
-            gift,
-            score: finalScore,
-            breakdown: { catPts, kwPts, timePts },
-            reason: reasonSentence
-          };
-        });
-
-        scored.sort((a, b) => b.score - a.score);
-        return scored.slice(0, 3);
-      }
-
-      function computeImpactStats() {
-        const totalGifts = state.thanks.length;
-        const totalMinutes = state.thanks.reduce((sum, t) => sum + (Number(t.minutes) || 30), 0);
-        const totalHours = (totalMinutes / 60).toFixed(1).replace(/\.0$/, '');
-        const nonprofitNames = new Set(
-          state.thanks.filter(t => t.isNonprofit).map(t => t.requesterName.toLowerCase())
-        );
-        return {
-          totalGifts,
-          totalHours,
-          nonprofitsHelped: nonprofitNames.size
-        };
-      }
-
-      function updateNavHighlight() {
-        document.getElementById('demo-user-label').textContent = state.currentUser;
-        document.querySelectorAll('.nav-link').forEach(btn => {
-          const target = btn.getAttribute('data-view');
-          const active = target === currentView || (currentView === 'match' && target === 'request') || (currentView === 'thank' && target === 'request');
-          if (active) {
-            btn.className = 'nav-link px-3 py-2 rounded-lg text-sm font-semibold bg-orange-500 text-white shadow-xs transition cursor-pointer';
-          } else {
-            btn.className = 'nav-link px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-orange-100 dark:hover:bg-slate-800 transition cursor-pointer';
-          }
-        });
-      }
-
-      function navigate(view) {
-        currentView = view;
-        document.getElementById('mobile-nav').classList.add('hidden');
-        updateNavHighlight();
-        render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
-      function renderHome(root) {
-        const stats = computeImpactStats();
-        const openRequests = state.requests.filter(r => r.status === 'open');
-        const availableGifts = state.gifts.filter(g => g.status === 'available');
-        const filteredGifts = state.filterCategory === 'All'
-          ? availableGifts
-          : availableGifts.filter(g => g.category === state.filterCategory);
-        const latestThanks = state.thanks[0];
-
-        root.innerHTML = `
-          <!-- Hero -->
-          <section class="rounded-3xl bg-gradient-to-br from-orange-500 to-amber-500 text-white p-6 sm:p-10 shadow-lg mb-6">
-            <div class="max-w-2xl">
-              <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/20 mb-3">
-                Don't just say thanks, give something back
-              </span>
-              <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-3">
-                Turn 30 minutes of your skill into real help for a nonprofit.
-              </h1>
-              <p class="text-orange-50 text-base sm:text-lg mb-6">
-                Students 13+ donate quick gifts of design, translation, tutoring, writing, and tech help—matched in real time with zero personal contact info exposed.
-              </p>
-              <div class="flex flex-col sm:flex-row gap-3">
-                <button id="hero-offer-btn" class="px-6 py-3.5 rounded-2xl bg-white text-orange-600 hover:bg-orange-50 font-bold text-base shadow-sm transition cursor-pointer">
-                  + Offer a Skill Gift
-                </button>
-                <button id="hero-request-btn" class="px-6 py-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-900 text-white font-bold text-base shadow-sm transition cursor-pointer">
-                  Request Help for a Nonprofit
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <!-- Judge Quick Demo Bar -->
-          <section class="rounded-2xl bg-orange-50 dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wide text-orange-600 dark:text-orange-400">Judge Quick Demo</p>
-              <p class="text-sm text-slate-700 dark:text-slate-300">Test the full <strong>Request &rarr; Smart Match &rarr; Thank &rarr; Wall</strong> flow or switch demo roles in 1 click.</p>
-            </div>
-            <div class="flex flex-wrap gap-2 shrink-0">
-              <button id="quick-role-btn" class="px-3.5 py-2 rounded-xl border border-orange-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-orange-100 text-xs font-bold transition cursor-pointer">
-                Switch Role
-              </button>
-              <button id="guided-demo-btn" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-orange-500 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer">
-                Launch Guided Demo &rarr;
-              </button>
-            </div>
-          </section>
-
-          <!-- Live Impact Counters -->
-          <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 shadow-xs">
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Gifts Given</p>
-              <p class="text-3xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${stats.totalGifts}</p>
-            </div>
-            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 shadow-xs">
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Total Hours Donated</p>
-              <p class="text-3xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${stats.totalHours} hrs</p>
-            </div>
-            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 shadow-xs">
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nonprofits Helped</p>
-              <p class="text-3xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${stats.nonprofitsHelped}</p>
-            </div>
-          </section>
-
-          ${latestThanks ? `
-          <!-- Latest Gratitude Spotlight -->
-          <section class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-5 mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Latest Gratitude &middot; ${escapeHtml(latestThanks.createdAt)}</span>
-              <p class="text-sm sm:text-base font-medium text-slate-800 dark:text-slate-200 mt-1">"${escapeHtml(latestThanks.note)}"</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">&mdash; ${escapeHtml(latestThanks.requesterName)} thanking <strong>${escapeHtml(latestThanks.giverName)}</strong> (${escapeHtml(latestThanks.skill)})</p>
-            </div>
-            <button id="spotlight-wall-btn" class="shrink-0 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer">
-              See Wall of Thanks &rarr;
-            </button>
-          </section>
-          ` : ''}
-
-          <!-- Open Nonprofit & Community Requests -->
-          <section class="mb-10">
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 class="text-xl font-bold">Open Help Requests (${openRequests.length})</h2>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Click "Find Top 3 Matches" on any request to run the deterministic scoring engine.</p>
-              </div>
-              <button id="home-new-req-btn" class="text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline shrink-0 cursor-pointer">+ New Request</button>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${openRequests.length === 0 ? `
-                <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center space-y-3">
-                  <p class="text-sm text-slate-600 dark:text-slate-300">No open requests right now—create one or add a quick sample nonprofit request to test matching.</p>
-                  <button id="seed-req-btn" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer">
-                    + Add Sample Nonprofit Request
-                  </button>
-                </div>
-              ` : openRequests.map(req => `
-                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-2">
-                      ${req.isNonprofit ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Nonprofit</span>` : `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Community</span>`}
-                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(req.category)}</span>
-                      <span class="text-xs text-slate-500 dark:text-slate-400 ml-auto">${req.minutes} mins</span>
-                    </div>
-                    <h3 class="font-bold text-base mb-1">${escapeHtml(req.requesterName)}</h3>
-                    <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(req.description)}</p>
-                  </div>
-                  <button data-match-req="${req.id}" class="find-match-btn w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition cursor-pointer">
-                    Find Top 3 Matches
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          </section>
-
-          <!-- Available Skill Gifts -->
-          <section>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 class="text-xl font-bold">Available Skill Gifts (${filteredGifts.length})</h2>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Student volunteers ready to donate 15–60 minutes.</p>
-              </div>
-              <div class="flex flex-wrap gap-1.5" id="home-cat-filters">
-                ${['All', ...CATEGORIES].map(cat => `
-                  <button data-cat="${cat}" class="cat-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${state.filterCategory === cat ? 'bg-orange-500 text-white border-orange-500' : 'bg-white dark:bg-slate-900 border-orange-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-orange-50'}">
-                    ${cat}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              ${filteredGifts.length === 0 ? `
-                <div class="col-span-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center space-y-3">
-                  <p class="text-sm text-slate-500">No available skill gifts in this category yet.</p>
-                  <button id="seed-gift-btn" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer">
-                    + Offer a Skill Gift
-                  </button>
-                </div>
-              ` : filteredGifts.map(g => `
-                <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-4 flex flex-col justify-between gap-3 shadow-xs">
-                  <div>
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(g.category)}</span>
-                      <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${g.minutes} mins</span>
-                    </div>
-                    <p class="font-bold text-sm mb-1">${escapeHtml(g.giverName)} <span class="font-normal text-xs text-slate-400">(Age ${g.age})</span></p>
-                    <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(g.description)}</p>
-                  </div>
-                  <button data-giver="${escapeHtml(g.giverName)}" class="view-giver-btn text-xs font-semibold text-orange-600 dark:text-orange-400 hover:underline text-left cursor-pointer">
-                    View Giver Impact &rarr;
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          </section>
-        `;
-
-        document.getElementById('hero-offer-btn').addEventListener('click', () => navigate('offer'));
-        document.getElementById('hero-request-btn').addEventListener('click', () => navigate('request'));
-        document.getElementById('home-new-req-btn').addEventListener('click', () => navigate('request'));
-        document.getElementById('quick-role-btn').addEventListener('click', () => document.getElementById('demo-user-btn').click());
-        const spotlightBtn = document.getElementById('spotlight-wall-btn');
-        if (spotlightBtn) spotlightBtn.addEventListener('click', () => navigate('wall'));
-
-        const seedReqBtn = document.getElementById('seed-req-btn');
-        if (seedReqBtn) {
-          seedReqBtn.addEventListener('click', async () => {
-            if (isLiveDb && sbClient) {
-              const { data } = await sbClient.from('requests').insert([{
-                requester_name: 'Riverdale Animal Shelter',
-                is_nonprofit: true,
-                category: 'Design',
-                description: 'Need a bright adoption flyer for our weekend cat & dog shelter event.',
-                minutes: 30,
-                status: 'open'
-              }]).select();
-              if (data && data[0]) {
-                state.requests.unshift(mapRequestFromDb(data[0]));
-                state.activeRequestId = data[0].id;
-              }
-            }
-            navigate('match');
-          });
-        }
-
-        const seedGiftBtn = document.getElementById('seed-gift-btn');
-        if (seedGiftBtn) seedGiftBtn.addEventListener('click', () => navigate('offer'));
-
-        document.getElementById('guided-demo-btn').addEventListener('click', () => {
-          const openReq = state.requests.find(r => r.status === 'open');
-          if (openReq) {
-            state.activeRequestId = openReq.id;
-            saveState();
-            showToast(`Matching "${openReq.requesterName}"...`);
-            navigate('match');
-          } else {
-            navigate('request');
-          }
-        });
-
-        root.querySelectorAll('.find-match-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.activeRequestId = btn.getAttribute('data-match-req');
-            saveState();
-            navigate('match');
-          });
-        });
-
-        root.querySelectorAll('.cat-filter-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.filterCategory = btn.getAttribute('data-cat');
-            saveState();
-            renderHome(root);
-          });
-        });
-
-        root.querySelectorAll('.view-giver-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.currentUser = btn.getAttribute('data-giver');
-            saveState();
-            navigate('profile');
-          });
-        });
-      }
-
-      function renderSafetyBanner() {
-        return `
-          <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 mb-6 flex items-start gap-3">
-            <span class="text-amber-600 dark:text-amber-400 font-bold text-lg leading-none">&#9888;</span>
-            <p class="text-sm text-amber-900 dark:text-amber-200 font-medium">
-              For safety, never share personal contact info (email, phone, or social handles). Keep all matching inside the app.
-            </p>
-          </div>
-        `;
-      }
-
-      function renderOffer(root) {
-        root.innerHTML = `
-          <div class="max-w-xl mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <h1 class="text-2xl sm:text-3xl font-extrabold">Offer a Skill Gift</h1>
-              <button id="autofill-offer-btn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-slate-800 text-orange-800 dark:text-orange-300 cursor-pointer">
-                Auto-Fill Sample
-              </button>
-            </div>
-            <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Share 15–60 minutes of a skill you enjoy to help a nonprofit or student.</p>
-            ${renderSafetyBanner()}
-            <form id="offer-form" class="rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <div id="offer-error" class="hidden rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300 font-medium"></div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="sm:col-span-2">
-                  <label class="block text-sm font-semibold mb-1" for="offer-name">Your Name</label>
-                  <input id="offer-name" type="text" required maxlength="40" value="${escapeHtml(state.currentUser)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                </div>
-                <div>
-                  <label class="block text-sm font-semibold mb-1" for="offer-age">Age (13+)</label>
-                  <input id="offer-age" type="number" required min="5" max="99" value="${state.currentAge || 16}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-                </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-semibold mb-1" for="offer-category">Skill Category</label>
-                  <select id="offer-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                    ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-sm font-semibold mb-1" for="offer-minutes">Minutes Available</label>
-                  <select id="offer-minutes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                    <option value="15">15 minutes</option>
-                    <option value="30" selected>30 minutes</option>
-                    <option value="60">60 minutes</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label class="block text-sm font-semibold mb-1" for="offer-desc">What can you help with?</label>
-                <textarea id="offer-desc" rows="3" required maxlength="240" placeholder="e.g., I can design an adoption flyer or social graphic for a local shelter." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
-              </div>
-              <button type="submit" class="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition cursor-pointer">
-                Publish Skill Gift
-              </button>
-            </form>
-          </div>
-        `;
-
-        document.getElementById('autofill-offer-btn').addEventListener('click', () => {
-          document.getElementById('offer-name').value = 'Aria Lin';
-          document.getElementById('offer-age').value = '16';
-          document.getElementById('offer-category').value = 'Design';
-          document.getElementById('offer-minutes').value = '30';
-          document.getElementById('offer-desc').value = 'I can design a colorful animal shelter adoption flyer or event poster in 30 minutes.';
-        });
-
-        document.getElementById('offer-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const errBox = document.getElementById('offer-error');
-          const name = document.getElementById('offer-name').value.trim();
-          const age = parseInt(document.getElementById('offer-age').value, 10);
-          const category = document.getElementById('offer-category').value;
-          const minutes = parseInt(document.getElementById('offer-minutes').value, 10);
-          const description = document.getElementById('offer-desc').value.trim();
-
-          if (isNaN(age) || age < 13) {
-            errBox.textContent = 'Access Denied: SkillGift is only for students aged 13 or older for online safety.';
-            errBox.classList.remove('hidden');
-            return;
-          }
-          errBox.classList.add('hidden');
-
-          if (isLiveDb && sbClient) {
-            const { data, error } = await sbClient
-              .from('gifts')
-              .insert([{ giver_name: name, age, category, description, minutes, status: 'available' }])
-              .select();
-            if (error) {
-              showToast('Could not save gift to Supabase: ' + error.message, 'error');
-              return;
-            }
-            if (data && data[0]) {
-              state.gifts.unshift(mapGiftFromDb(data[0]));
-            }
-          } else {
-            state.gifts.unshift({
-              id: 'g_' + Date.now(),
-              giverName: name,
-              age,
-              category,
-              description,
-              minutes,
-              status: 'available'
-            });
-          }
-
-          state.currentUser = name;
-          state.currentAge = age;
-          saveState();
-          showToast('Your skill gift is live!');
-          navigate('home');
-        });
-      }
-
-      function renderRequest(root) {
-        root.innerHTML = `
-          <div class="max-w-xl mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <h1 class="text-2xl sm:text-3xl font-extrabold">Request Help</h1>
-              <button id="autofill-req-btn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-slate-800 text-orange-800 dark:text-orange-300 cursor-pointer">
-                Auto-Fill Sample
-              </button>
-            </div>
-            <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Describe a small task for your nonprofit or community project and get matched instantly.</p>
-            ${renderSafetyBanner()}
-            <form id="request-form" class="rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <div>
-                <label class="block text-sm font-semibold mb-1" for="req-name">Organization or Your Name</label>
-                <input id="req-name" type="text" required maxlength="60" placeholder="e.g., Riverdale Animal Shelter" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
-              </div>
-              <label class="flex items-center gap-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 cursor-pointer">
-                <input id="req-nonprofit" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
-                <div>
-                  <span class="text-sm font-semibold text-emerald-900 dark:text-emerald-200">This is for a Nonprofit or Community Organization</span>
-                  <p class="text-xs text-emerald-700 dark:text-emerald-400">Adds a verified Nonprofit badge on your request and Wall of Thanks card.</p>
-                </div>
-              </label>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-sm font-semibold mb-1" for="req-category">Category Needed</label>
-                  <select id="req-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                    ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-sm font-semibold mb-1" for="req-minutes">Preferred Time</label>
-                  <select id="req-minutes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
-                    <option value="15">15 minutes</option>
-                    <option value="30" selected>30 minutes</option>
-                    <option value="60">60 minutes</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label class="block text-sm font-semibold mb-1" for="req-desc">What do you need help with?</label>
-                <textarea id="req-desc" rows="3" required maxlength="240" placeholder="e.g., We need a bright adoption flyer for our weekend animal shelter event." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
-              </div>
-              <button type="submit" class="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition cursor-pointer">
-                Find Top 3 Skill Matches
-              </button>
-            </form>
-          </div>
-        `;
-
-        document.getElementById('autofill-req-btn').addEventListener('click', () => {
-          document.getElementById('req-name').value = 'Westside Community Food Pantry';
-          document.getElementById('req-nonprofit').checked = true;
-          document.getElementById('req-category').value = 'Translation';
-          document.getElementById('req-minutes').value = '30';
-          document.getElementById('req-desc').value = 'Need Spanish translation for our Thanksgiving food pantry hours sign and welcome flyer.';
-        });
-
-        document.getElementById('request-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const requesterName = document.getElementById('req-name').value.trim();
-          const isNonprofit = document.getElementById('req-nonprofit').checked;
-          const category = document.getElementById('req-category').value;
-          const description = document.getElementById('req-desc').value.trim();
-          const minutes = parseInt(document.getElementById('req-minutes').value, 10);
-
-          let newReq;
-          if (isLiveDb && sbClient) {
-            const { data, error } = await sbClient
-              .from('requests')
-              .insert([{ requester_name: requesterName, is_nonprofit: isNonprofit, category, description, minutes, status: 'open' }])
-              .select();
-            if (error) {
-              showToast('Could not save request: ' + error.message, 'error');
-              return;
-            }
-            newReq = mapRequestFromDb(data[0]);
-            state.requests.unshift(newReq);
-          } else {
-            newReq = {
-              id: 'r_' + Date.now(),
-              requesterName,
-              isNonprofit,
-              category,
-              description,
-              minutes,
-              status: 'open'
+          const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000));
+          const [g, r, t] = await Promise.race([Promise.all([
+            client.from('gifts').select('id,user_id,giver_name,age,category,description,minutes,status,created_at'),
+            client.from('requests').select('id,status'),
+            client.from('thanks').select('*').order('created_at', { ascending: false })
+          ]), timeout]);
+          if (!g.error && !r.error && !t.error && (g.data.length || t.data.length)) {
+            data = {
+              gifts: g.data.map(x => ({ id: x.id, userId: x.user_id, giverName: x.giver_name, age: x.age, category: x.category, description: x.description, minutes: x.minutes, status: x.status })),
+              requests: r.data,
+              thanks: t.data.map(x => ({ giverName: x.giver_name, giverId: x.giver_id, requesterName: x.requester_name, isNonprofit: x.is_nonprofit, skill: x.skill, note: x.note, minutes: x.minutes, createdAt: x.created_at })),
+              source: 'live'
             };
-            state.requests.unshift(newReq);
           }
-
-          state.activeRequestId = newReq.id;
-          saveState();
-          navigate('match');
-        });
+        } catch (e) { /* keep demo data */ }
       }
 
-      function renderMatch(root) {
-        const req = state.requests.find(r => r.id === state.activeRequestId) || state.requests.find(r => r.status === 'open');
-        if (!req) {
-          root.innerHTML = `
-            <div class="max-w-xl mx-auto text-center p-8 rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800">
-              <h2 class="text-xl font-bold mb-2">No Open Request Selected</h2>
-              <p class="text-sm text-slate-500 mb-4">Submit a new help request to see the top 3 smart matches.</p>
-              <button id="go-req-btn" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-semibold text-sm cursor-pointer">Create a Request</button>
+      const stats = SG.impactStats(data.thanks);
+      const avail = data.gifts.filter(x => x.status === 'available');
+      const vals = { gifts: stats.gifts, hours: stats.hours, nonprofits: stats.nonprofits, open: data.requests.filter(x => x.status === 'open').length };
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { document.querySelectorAll('[data-stat]').forEach(el => SG.countUp(el, vals[el.dataset.stat])); io.disconnect(); }
+      }), { threshold: .4 });
+      io.observe(document.getElementById('impact'));
+      document.getElementById('stats-source').textContent = data.source === 'live' ? 'Synced live from the SkillGift database' : 'Sample numbers (database unreachable)';
+      document.getElementById('hero-count').textContent = avail.length;
+      document.getElementById('hero-avatars').innerHTML = avail.slice(0, 5).map(x => SG.avatar(x.giverName, 'w-8 h-8 text-[10px] ring-2 ring-cream dark:ring-ink')).join('');
+
+      // ---------- categories ----------
+      document.getElementById('cat-grid').innerHTML = CATEGORIES.map((c, i) => {
+        const m = CATEGORY_META[c]; const n = avail.filter(x => x.category === c).length;
+        return `<a href="demo.html#offer/${encodeURIComponent(c)}" class="card card-hover p-5 group reveal" style="transition-delay:${i * 50}ms">
+          <span class="w-12 h-12 rounded-2xl bg-gradient-to-br ${m.grad} flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition">${m.icon}</span>
+          <h3 class="font-bold">${esc(c)}</h3><p class="text-sm text-slate-500 dark:text-slate-400 mb-2">${esc(m.blurb)}</p>
+          <span class="chip chip-slate">${n} on offer</span></a>`;
+      }).join('');
+
+      // ---------- wall preview ----------
+      document.getElementById('wall-preview').innerHTML = data.thanks.slice(0, 3).map((t, i) => `
+        <article class="card p-5 reveal" style="transition-delay:${i * 80}ms">
+          <div class="flex items-center gap-2 mb-3">${SG.categoryChip(t.skill)}${t.isNonprofit ? '<span class="chip chip-green">Nonprofit</span>' : ''}</div>
+          <p class="text-[15px] leading-relaxed mb-4">“${esc(t.note)}”</p>
+          <div class="flex items-center gap-2 text-xs">${SG.avatar(t.giverName, 'w-7 h-7 text-[10px]')}<span><b>${esc(t.giverName)}</b> · thanked by ${esc(t.requesterName)}</span></div>
+        </article>`).join('') || '<p class="text-center text-sm text-slate-500 col-span-full">No thank-you notes yet.</p>';
+      SG.revealOnScroll();
+
+      // ---------- AI playground ----------
+      const examples = ['Our food pantry signs need to work for Spanish-speaking families', 'Kids at our after-school club are stuck on fractions', 'The donation page on our site looks broken on phones', 'Make our monthly volunteer email sound less boring'];
+      document.getElementById('pg-examples').innerHTML = examples.map(e => `<button type="button" class="pg-ex px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-200 cursor-pointer">${esc(e)}</button>`).join('');
+      const pool = (data.gifts.filter(x => x.status === 'available').length >= 3 ? data.gifts : seed.gifts).map(x => ({ ...x, status: 'available' }));
+      const modelChip = document.getElementById('pg-model');
+      const prog = document.getElementById('pg-progress');
+      SG_AI.onStatus(s => {
+        const b = SG_AI.badge();
+        modelChip.textContent = b.text;
+        prog.classList.toggle('hidden', s.embed !== 'loading');
+        document.getElementById('pg-bar').style.width = (s.progress || 0) + '%';
+      });
+
+      async function runPlayground() {
+        const text = document.getElementById('pg-input').value.trim();
+        if (!text) return;
+        const out = document.getElementById('pg-results');
+        out.innerHTML = '<div class="h-16 rounded-xl bg-white/5 animate-pulse"></div><div class="h-16 rounded-xl bg-white/5 animate-pulse"></div>';
+        await Promise.race([SG_AI.loadModel(), new Promise(r => setTimeout(r, 15000))]);
+        const guess = await SG_AI.suggestCategory(text);
+        const req = { id: 'pg', category: guess ? guess.category : 'Other', description: text, minutes: 30 };
+        const t0 = performance.now();
+        const res = await SG_AI.rank(req, pool, {});
+        const ms = Math.round(performance.now() - t0);
+        out.innerHTML = res.map((m, i) => `
+          <div class="flex items-center gap-3 rounded-2xl p-3 ${i === 0 ? 'bg-white/15 ring-1 ring-orange-400/70' : 'bg-white/5'} animate-fade-up" style="animation-delay:${i * 80}ms">
+            ${SG.avatar(m.gift.giverName, 'w-9 h-9 text-xs')}
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-bold">${esc(m.gift.giverName)} <span class="text-xs font-normal text-slate-400">· ${esc(m.gift.category)}</span></p>
+              <p class="text-xs text-slate-300 truncate">${esc(m.gift.description)}</p>
+              <div class="flex gap-1 mt-1.5">${m.breakdown.map(b => `<span title="${esc(b.label)} +${b.points}" class="h-1 rounded-full ${b.key === 'sem' ? 'bg-fuchsia-400' : 'bg-orange-400'}" style="width:${Math.max(4, b.points * 1.4)}px"></span>`).join('')}</div>
             </div>
-          `;
-          document.getElementById('go-req-btn').addEventListener('click', () => navigate('request'));
-          return;
-        }
-
-        const topMatches = computeMatchesForRequest(req);
-
-        root.innerHTML = `
-          <div class="max-w-3xl mx-auto">
-            <button id="back-home-btn" class="text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline mb-4 inline-block cursor-pointer">&larr; Back to Home</button>
-
-            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-5 mb-6">
-              <div class="flex flex-wrap items-center gap-2 mb-2">
-                ${req.isNonprofit ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Nonprofit</span>` : ''}
-                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(req.category)}</span>
-                <span class="text-xs text-slate-500">${req.minutes} mins needed</span>
-              </div>
-              <h1 class="text-xl font-extrabold mb-1">Top 3 Matches for ${escapeHtml(req.requesterName)}</h1>
-              <p class="text-sm text-slate-600 dark:text-slate-300">"${escapeHtml(req.description)}"</p>
-            </div>
-
-            <div class="space-y-4">
-              ${topMatches.length === 0 ? `
-                <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center space-y-3">
-                  <p class="text-sm text-slate-500">No available gifts right now! Offer a gift first so our matching engine can rank it.</p>
-                  <button id="match-offer-btn" class="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold cursor-pointer">+ Offer a Skill Gift</button>
-                </div>
-              ` : topMatches.map((m, idx) => `
-                <div class="rounded-2xl bg-white dark:bg-slate-900 border-2 ${idx === 0 ? 'border-orange-500 shadow-md' : 'border-orange-200/80 dark:border-slate-800'} p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div class="space-y-2 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-orange-500 text-white">
-                        ${m.score}% Match
-                      </span>
-                      ${idx === 0 ? `<span class="text-xs font-bold text-orange-600 dark:text-orange-400">Best Fit</span>` : ''}
-                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHtml(m.gift.category)} &middot; ${m.gift.minutes} mins</span>
-                    </div>
-                    <h2 class="font-bold text-lg">${escapeHtml(m.gift.giverName)} <span class="text-xs font-normal text-slate-400">(Age ${m.gift.age})</span></h2>
-                    <p class="text-sm text-slate-700 dark:text-slate-300">${escapeHtml(m.gift.description)}</p>
-                    <p class="text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1.5 rounded-lg inline-block">
-                      Why it fits: ${escapeHtml(m.reason)}
-                    </p>
-                    <div class="flex flex-wrap gap-1.5 pt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Category +${m.breakdown.catPts}</span>
-                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Keywords +${m.breakdown.kwPts}</span>
-                      <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">Time Fit +${m.breakdown.timePts}</span>
-                    </div>
-                  </div>
-                  <button data-gift-id="${m.gift.id}" data-score="${m.score}" data-reason="${escapeHtml(m.reason)}" class="accept-match-btn shrink-0 px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm transition cursor-pointer">
-                    Accept Match
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        `;
-
-        document.getElementById('back-home-btn').addEventListener('click', () => navigate('home'));
-        const moBtn = document.getElementById('match-offer-btn');
-        if (moBtn) moBtn.addEventListener('click', () => navigate('offer'));
-
-        root.querySelectorAll('.accept-match-btn').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const giftId = btn.getAttribute('data-gift-id');
-            const score = parseInt(btn.getAttribute('data-score'), 10);
-            const reason = btn.getAttribute('data-reason');
-
-            const gift = state.gifts.find(g => g.id === giftId);
-            if (gift) gift.status = 'matched';
-            req.status = 'matched';
-
-            let matchObj;
-            if (isLiveDb && sbClient) {
-              await sbClient.from('gifts').update({ status: 'matched' }).eq('id', giftId);
-              await sbClient.from('requests').update({ status: 'matched' }).eq('id', req.id);
-              const { data } = await sbClient
-                .from('matches')
-                .insert([{ gift_id: giftId, request_id: req.id, score, reason }])
-                .select();
-              matchObj = {
-                id: (data && data[0]) ? data[0].id : 'm_' + Date.now(),
-                giftId,
-                requestId: req.id,
-                score,
-                reason
-              };
-            } else {
-              matchObj = {
-                id: 'm_' + Date.now(),
-                giftId,
-                requestId: req.id,
-                score,
-                reason
-              };
-            }
-
-            state.matches.unshift(matchObj);
-            state.activeMatchId = matchObj.id;
-            saveState();
-            showToast('Match accepted! Mark it complete & send thanks.');
-            navigate('thank');
-          });
-        });
+            <span class="text-xl font-display font-extrabold ${i === 0 ? 'gradient-text' : 'text-slate-400'}">${m.score}%</span>
+          </div>`).join('');
+        document.getElementById('pg-meta').textContent = (res[0] && res[0].engine === 'semantic'
+          ? `AI read this as “${req.category}”. Ranked ${pool.length} volunteers in ${ms} ms on your device. Fuchsia bar = meaning similarity.`
+          : 'Model unavailable here, so the keyword engine ranked these. Try again on a connection that can reach the model CDN.');
       }
+      document.getElementById('pg-form').addEventListener('submit', e => { e.preventDefault(); runPlayground(); });
+      document.querySelectorAll('.pg-ex').forEach(b => b.addEventListener('click', () => { document.getElementById('pg-input').value = b.textContent; runPlayground(); }));
 
-      function renderThank(root) {
-        const match = state.matches.find(m => m.id === state.activeMatchId);
-        const gift = match ? state.gifts.find(g => g.id === match.giftId) : null;
-        const req = match ? state.requests.find(r => r.id === match.requestId) : null;
-
-        if (!match || !gift || !req) {
-          root.innerHTML = `
-            <div class="max-w-xl mx-auto text-center p-8 rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800">
-              <h2 class="text-xl font-bold mb-2">No Active Match</h2>
-              <p class="text-sm text-slate-500 mb-4">Accept a match first to complete it and post a thank-you note.</p>
-              <button id="go-home-btn" class="px-5 py-2.5 rounded-xl bg-orange-500 text-white font-semibold text-sm cursor-pointer">Go Home</button>
-            </div>
-          `;
-          document.getElementById('go-home-btn').addEventListener('click', () => navigate('home'));
-          return;
-        }
-
-        const presets = {
-          warm: `Thank you so much, ${gift.giverName}! Your ${gift.minutes} minutes of ${gift.category.toLowerCase()} help meant the world to us and made a real difference today.`,
-          nonprofit: `Huge thanks to ${gift.giverName} for donating ${gift.minutes} minutes of ${gift.category.toLowerCase()} support to ${req.requesterName}! Gifts like yours keep small teams moving forward.`,
-          cheerful: `You rock, ${gift.giverName}! Thanks for sharing your ${gift.category.toLowerCase()} skills—super fast, thoughtful, and genuinely helpful!`
-        };
-
-        root.innerHTML = `
-          <div class="max-w-xl mx-auto">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <h1 class="text-2xl sm:text-3xl font-extrabold">Complete &amp; Say Thank You</h1>
-              <button id="undo-match-btn" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
-                &larr; Undo Match
-              </button>
-            </div>
-            <p class="text-sm text-slate-600 dark:text-slate-400 mb-5">Mark this skill gift completed and share a note on the public Wall of Thanks.</p>
-
-            <div class="rounded-2xl bg-orange-50 dark:bg-slate-800/80 border border-orange-200 dark:border-slate-700 p-4 mb-6">
-              <div class="flex items-center justify-between text-sm font-semibold mb-1">
-                <span>${escapeHtml(gift.giverName)} &rarr; ${escapeHtml(req.requesterName)}</span>
-                <span class="text-orange-600 dark:text-orange-400">${gift.category} &middot; ${gift.minutes}m</span>
-              </div>
-              <p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(gift.description)}</p>
-            </div>
-
-            <form id="thank-form" class="rounded-3xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">One-Click Thank-You Presets (No AI)</p>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" data-preset="warm" class="preset-btn px-3 py-1.5 rounded-lg bg-orange-100 hover:bg-orange-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-orange-800 dark:text-orange-300 text-xs font-semibold transition cursor-pointer">Warm &amp; Heartfelt</button>
-                  <button type="button" data-preset="nonprofit" class="preset-btn px-3 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-emerald-800 dark:text-emerald-300 text-xs font-semibold transition cursor-pointer">Nonprofit Impact</button>
-                  <button type="button" data-preset="cheerful" class="preset-btn px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-800 dark:text-amber-300 text-xs font-semibold transition cursor-pointer">Short &amp; Cheerful</button>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-sm font-semibold mb-1" for="thank-note">Your Thank-You Note</label>
-                <textarea id="thank-note" rows="4" required maxlength="300" placeholder="Write how this gift helped your organization or project..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-cream dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">${escapeHtml(presets.nonprofit)}</textarea>
-              </div>
-
-              <button type="submit" class="w-full py-3 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base shadow-sm transition cursor-pointer">
-                Mark Completed &amp; Post to Wall of Thanks
-              </button>
-            </form>
-          </div>
-        `;
-
-        document.getElementById('undo-match-btn').addEventListener('click', async () => {
-          gift.status = 'available';
-          req.status = 'open';
-          if (isLiveDb && sbClient) {
-            await sbClient.from('gifts').update({ status: 'available' }).eq('id', gift.id);
-            await sbClient.from('requests').update({ status: 'open' }).eq('id', req.id);
-          }
-          state.activeMatchId = null;
-          state.activeRequestId = req.id;
-          saveState();
-          showToast('Match undone—pick another volunteer.');
-          navigate('match');
-        });
-
-        root.querySelectorAll('.preset-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const key = btn.getAttribute('data-preset');
-            document.getElementById('thank-note').value = presets[key];
-          });
-        });
-
-        document.getElementById('thank-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const note = document.getElementById('thank-note').value.trim();
-          gift.status = 'completed';
-          req.status = 'completed';
-
-          if (isLiveDb && sbClient) {
-            await sbClient.from('gifts').update({ status: 'completed' }).eq('id', gift.id);
-            await sbClient.from('requests').update({ status: 'completed' }).eq('id', req.id);
-            const { data, error } = await sbClient
-              .from('thanks')
-              .insert([{
-                match_id: String(match.id),
-                giver_name: gift.giverName,
-                requester_name: req.requesterName,
-                is_nonprofit: req.isNonprofit,
-                skill: gift.category,
-                note,
-                minutes: gift.minutes
-              }])
-              .select();
-            if (error) {
-              showToast('Could not post thank-you: ' + error.message, 'error');
-              return;
-            }
-            if (data && data[0]) {
-              state.thanks.unshift(mapThanksFromDb(data[0]));
-            }
-          } else {
-            const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            state.thanks.unshift({
-              id: 't_' + Date.now(),
-              matchId: match.id,
-              giverName: gift.giverName,
-              requesterName: req.requesterName,
-              isNonprofit: req.isNonprofit,
-              skill: gift.category,
-              note,
-              createdAt: dateStr,
-              minutes: gift.minutes
-            });
-          }
-
-          state.activeMatchId = null;
-          state.activeRequestId = null;
-          saveState();
-          launchConfetti();
-          showToast('Thank-you posted! Impact counters updated.');
-          navigate('wall');
-        });
-      }
-
-      function renderWall(root) {
-        let cards = state.thanks;
-        if (state.wallCategory !== 'All') {
-          cards = cards.filter(c => c.skill === state.wallCategory);
-        }
-        if (state.wallNonprofitOnly) {
-          cards = cards.filter(c => c.isNonprofit);
-        }
-
-        root.innerHTML = `
-          <div>
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-              <div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold mb-1">Wall of Thanks</h1>
-                <p class="text-sm text-slate-600 dark:text-slate-400">Real gratitude from nonprofits and students helped on SkillGift.</p>
-              </div>
-              <label class="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 cursor-pointer self-start">
-                <input id="wall-np-toggle" type="checkbox" ${state.wallNonprofitOnly ? 'checked' : ''} class="accent-emerald-600" />
-                Nonprofits Only
-              </label>
-            </div>
-
-            <div class="flex flex-wrap gap-1.5 mb-6">
-              ${['All', ...CATEGORIES].map(cat => `
-                <button data-wall-cat="${cat}" class="wall-cat-btn px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${state.wallCategory === cat ? 'bg-orange-500 text-white border-orange-500' : 'bg-white dark:bg-slate-900 border-orange-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
-                  ${cat}
-                </button>
-              `).join('')}
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${cards.length === 0 ? `
-                <div class="col-span-full p-8 rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 text-center text-sm text-slate-500">
-                  No thank-you cards match this filter yet.
-                </div>
-              ` : cards.map(c => `
-                <article class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-3">
-                      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300">${escapeHtml(c.skill)}</span>
-                      ${c.isNonprofit ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Nonprofit</span>` : ''}
-                      <span class="text-xs text-slate-400 ml-auto">${escapeHtml(c.createdAt)}</span>
-                    </div>
-                    <p class="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed mb-3">"${escapeHtml(c.note)}"</p>
-                  </div>
-                  <div class="pt-3 border-t border-orange-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                    <span class="text-slate-500 dark:text-slate-400">From <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(c.requesterName)}</strong></span>
-                    <button data-giver="${escapeHtml(c.giverName)}" class="wall-giver-btn font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">
-                      Giver: ${escapeHtml(c.giverName)} &rarr;
-                    </button>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
-          </div>
-        `;
-
-        document.getElementById('wall-np-toggle').addEventListener('change', (e) => {
-          state.wallNonprofitOnly = e.target.checked;
-          saveState();
-          renderWall(root);
-        });
-
-        root.querySelectorAll('.wall-cat-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.wallCategory = btn.getAttribute('data-wall-cat');
-            saveState();
-            renderWall(root);
-          });
-        });
-
-        root.querySelectorAll('.wall-giver-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            state.currentUser = btn.getAttribute('data-giver');
-            saveState();
-            navigate('profile');
-          });
-        });
-      }
-
-      function renderProfile(root) {
-        const user = state.currentUser;
-        const userThanks = state.thanks.filter(t => t.giverName.toLowerCase() === user.toLowerCase());
-        const totalGifts = userThanks.length;
-        const totalMins = userThanks.reduce((s, t) => s + (Number(t.minutes) || 30), 0);
-        const totalHrs = (totalMins / 60).toFixed(1).replace(/\.0$/, '');
-        const nonprofitsCount = new Set(userThanks.filter(t => t.isNonprofit).map(t => t.requesterName.toLowerCase())).size;
-
-        const catCounts = {};
-        CATEGORIES.forEach(c => { catCounts[c] = 0; });
-        state.thanks.forEach(t => {
-          catCounts[t.skill] = (catCounts[t.skill] || 0) + 1;
-        });
-        const maxCat = Math.max(1, ...Object.values(catCounts));
-
-        root.innerHTML = `
-          <div class="space-y-8">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold">${escapeHtml(user)}'s Impact</h1>
-                <p class="text-sm text-slate-600 dark:text-slate-400">Completed skill gifts and printable Certificate of Kindness.</p>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button id="copy-impact-btn" class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-700 hover:bg-orange-50 text-slate-800 dark:text-slate-200 font-semibold text-sm transition cursor-pointer">
-                  Copy Impact Summary
-                </button>
-                <button id="print-cert-btn" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
-                  Print / Save PDF
-                </button>
-              </div>
-            </div>
-
-            <!-- Giver Stats -->
-            <div class="grid grid-cols-3 gap-3 sm:gap-4">
-              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 text-center">
-                <p class="text-xs text-slate-500 font-semibold">Gifts Completed</p>
-                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${totalGifts}</p>
-              </div>
-              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 text-center">
-                <p class="text-xs text-slate-500 font-semibold">Hours Donated</p>
-                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${totalHrs}</p>
-              </div>
-              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-4 text-center">
-                <p class="text-xs text-slate-500 font-semibold">Nonprofits Helped</p>
-                <p class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1">${nonprofitsCount}</p>
-              </div>
-            </div>
-
-            <!-- Printable Certificate of Kindness -->
-            <div id="certificate-printable" class="rounded-3xl bg-white dark:bg-slate-900 border-4 border-orange-400 p-8 sm:p-10 text-center shadow-md">
-              <p class="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-2">SkillGift &middot; Thanksgiving Thank You Hackathon</p>
-              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">Certificate of Kindness</h2>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">This certifies that</p>
-              <p class="text-3xl font-extrabold text-slate-900 dark:text-white mb-4 underline decoration-orange-400 decoration-2 underline-offset-8">${escapeHtml(user)}</p>
-              <p class="text-sm sm:text-base text-slate-700 dark:text-slate-300 max-w-lg mx-auto mb-6">
-                has generously donated <strong>${totalHrs} hours</strong> across <strong>${totalGifts} skill gift${totalGifts === 1 ? '' : 's'}</strong>, supporting <strong>${nonprofitsCount} nonprofit${nonprofitsCount === 1 ? '' : 's'}</strong> and community members.
-              </p>
-              <div class="inline-block px-4 py-1.5 rounded-full bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 text-xs font-bold">
-                "Don't just say thanks, give something back."
-              </div>
-            </div>
-
-            <!-- Community Impact by Category -->
-            <div class="rounded-2xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-slate-800 p-5">
-              <h3 class="font-bold text-base mb-4">Community Gifts by Category</h3>
-              <div class="space-y-3">
-                ${CATEGORIES.map(cat => {
-                  const count = catCounts[cat] || 0;
-                  const pct = Math.round((count / maxCat) * 100);
-                  return `
-                    <div>
-                      <div class="flex justify-between text-xs font-semibold mb-1">
-                        <span>${cat}</span>
-                        <span>${count}</span>
-                      </div>
-                      <div class="w-full h-2.5 rounded-full bg-orange-100 dark:bg-slate-800 overflow-hidden">
-                        <div class="h-full bg-orange-500 rounded-full" style="width: ${pct}%"></div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          </div>
-        `;
-
-        document.getElementById('print-cert-btn').addEventListener('click', () => {
-          window.print();
-        });
-
-        document.getElementById('copy-impact-btn').addEventListener('click', () => {
-          const summary = `${user} donated ${totalHrs} hours across ${totalGifts} skill gifts on SkillGift, helping ${nonprofitsCount} nonprofit(s)!`;
-          copyText(summary);
-        });
-      }
-
-      function render() {
-        const root = document.getElementById('app-main');
-        if (currentView === 'home') renderHome(root);
-        else if (currentView === 'offer') renderOffer(root);
-        else if (currentView === 'request') renderRequest(root);
-        else if (currentView === 'match') renderMatch(root);
-        else if (currentView === 'thank') renderThank(root);
-        else if (currentView === 'wall') renderWall(root);
-        else if (currentView === 'profile') renderProfile(root);
-      }
-
-      document.getElementById('nav-brand').addEventListener('click', () => navigate('home'));
-      document.querySelectorAll('.nav-link').forEach(btn => {
-        btn.addEventListener('click', () => navigate(btn.getAttribute('data-view')));
-      });
-
-      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
-        document.getElementById('mobile-nav').classList.toggle('hidden');
-      });
-
-      document.getElementById('dark-mode-btn').addEventListener('click', () => {
-        state.darkMode = !state.darkMode;
-        document.documentElement.classList.toggle('dark', state.darkMode);
-        saveState();
-      });
-
-      document.getElementById('reset-demo-btn').addEventListener('click', () => {
-        state = createSeedState();
-        document.documentElement.classList.toggle('dark', state.darkMode);
-        saveState();
-        showToast('Local data reset to defaults.');
-        if (isLiveDb) syncFromSupabase();
-        else navigate('home');
-      });
-
-      const userModal = document.getElementById('user-modal');
-      const userInput = document.getElementById('user-switch-input');
-      const tabGuestBtn = document.getElementById('tab-guest-btn');
-      const tabAuthBtn = document.getElementById('tab-auth-btn');
-      const guestForm = document.getElementById('user-switch-form');
-      const authBox = document.getElementById('supabase-auth-box');
-
-      function setProfileTab(mode) {
-        if (mode === 'guest') {
-          tabGuestBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer';
-          tabAuthBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
-          guestForm.classList.remove('hidden');
-          authBox.classList.add('hidden');
-        } else {
-          tabAuthBtn.className = 'py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-orange-600 shadow-xs cursor-pointer';
-          tabGuestBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer';
-          guestForm.classList.add('hidden');
-          authBox.classList.remove('hidden');
-        }
-      }
-
-      tabGuestBtn.addEventListener('click', () => setProfileTab('guest'));
-      tabAuthBtn.addEventListener('click', () => setProfileTab('auth'));
-
-      document.getElementById('demo-user-btn').addEventListener('click', () => {
-        userInput.value = state.currentUser;
-        userModal.classList.remove('hidden');
-      });
-
-      document.getElementById('close-user-modal').addEventListener('click', () => {
-        userModal.classList.add('hidden');
-      });
-
-      document.querySelectorAll('.role-preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const rname = btn.getAttribute('data-rname');
-          const rage = parseInt(btn.getAttribute('data-rage'), 10);
-          state.currentUser = rname;
-          state.currentAge = rage;
-          saveState();
-          updateNavHighlight();
-          userModal.classList.add('hidden');
-          showToast(`Demo role: ${rname} (Age ${rage})`);
-          if (rage < 13) {
-            navigate('offer');
-          } else {
-            render();
-          }
-        });
-      });
-
-      guestForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const val = userInput.value.trim();
-        if (val) {
-          state.currentUser = val;
-          saveState();
-          updateNavHighlight();
-          if (currentView === 'profile' || currentView === 'offer') render();
-          showToast(`Demo profile: ${val}`);
-        }
-        userModal.classList.add('hidden');
-      });
-
-      function showAuthErr(msg) {
-        const box = document.getElementById('auth-error-msg');
-        if (!msg) {
-          box.classList.add('hidden');
-        } else {
-          box.textContent = msg;
-          box.classList.remove('hidden');
-        }
-      }
-
-      document.getElementById('auth-email-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (!sbClient) { showAuthErr('Live DB not connected.'); return; }
-        showAuthErr('');
-        const email = document.getElementById('auth-email-input').value.trim();
-        const password = document.getElementById('auth-password-input').value;
-        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-        if (error) {
-          showAuthErr(error.message);
-        } else {
-          updateAuthUi(data.session);
-          userModal.classList.add('hidden');
-          showToast('Logged in!');
-          render();
-        }
-      });
-
-      document.getElementById('auth-signup-btn').addEventListener('click', async () => {
-        if (!sbClient) { showAuthErr('Live DB not connected.'); return; }
-        showAuthErr('');
-        const displayName = document.getElementById('auth-name-input').value.trim();
-        const email = document.getElementById('auth-email-input').value.trim();
-        const password = document.getElementById('auth-password-input').value;
-        if (!email || password.length < 6) {
-          showAuthErr('Enter a valid email and password (6+ characters).');
-          return;
-        }
-        const { data, error } = await sbClient.auth.signUp({
-          email,
-          password,
-          options: { data: { display_name: displayName || email.split('@')[0] } }
-        });
-        if (error) {
-          showAuthErr(error.message);
-        } else if (data.session) {
-          updateAuthUi(data.session);
-          userModal.classList.add('hidden');
-          showToast('Account created & signed in!');
-          render();
-        } else {
-          showToast('Account created! Check your email to confirm.');
-          userModal.classList.add('hidden');
-        }
-      });
-
-      document.getElementById('auth-magic-btn').addEventListener('click', async () => {
-        if (!sbClient) { showAuthErr('Live DB not connected.'); return; }
-        showAuthErr('');
-        const email = document.getElementById('auth-email-input').value.trim();
-        if (!email) { showAuthErr('Enter your email first.'); return; }
-        const { error } = await sbClient.auth.signInWithOtp({ email });
-        if (error) {
-          showAuthErr(error.message);
-        } else {
-          showToast('Magic link sent! Check your email.');
-          userModal.classList.add('hidden');
-        }
-      });
-
-      document.getElementById('auth-signout-btn').addEventListener('click', async () => {
-        if (sbClient) await sbClient.auth.signOut();
-        updateAuthUi(null);
-        showToast('Signed out.');
-        render();
-      });
-
-      updateNavHighlight();
-      updateDbBadge();
-      render();
-      initSupabase();
+      // Start loading the model when the playground comes into view.
+      const pio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { pio.disconnect(); runPlayground(); } }), { threshold: .2 });
+      pio.observe(document.getElementById('ai'));
     })();
   </script>
 </body>
