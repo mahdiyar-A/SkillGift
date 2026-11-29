@@ -2,7 +2,7 @@
 module.exports = {
   darkMode: 'class',
   content: ['./*.html', './assets/js/**/*.js'],
-  safelist: ['grid-cols-3', 'grid-cols-5'],
+  safelist: ['grid-cols-3', 'grid-cols-4', 'grid-cols-5'],
   theme: {
     extend: {
       fontFamily: {

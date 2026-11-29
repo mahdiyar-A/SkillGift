@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SkillGift · Don't just say thanks, give something back</title>
-  <meta name="description" content="SkillGift uses on-device AI to match students' 30-minute skill gifts with nonprofits that need them." />
+  <meta name="description" content="SkillGift matches students' 30-minute skill gifts with nonprofits using an open, explainable algorithm. No AI." />
   <meta property="og:title" content="SkillGift" />
-  <meta property="og:description" content="AI-matched skill gifts from students (13+) to nonprofits." />
+  <meta property="og:description" content="Skill gifts from students (13+) to nonprofits, matched by an open algorithm you can check." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="assets/css/styles.css" />
   <script src="assets/vendor/supabase.min.js"></script>
   <script src="assets/js/shared.js"></script>
-  <script src="assets/js/ai.js"></script>
+  <script src="assets/js/match.js"></script>
   <script src="assets/js/store-demo.js"></script>
 </head>
 <body class="overflow-x-hidden">
@@ -26,7 +26,8 @@
         <span id="brand"></span>
         <nav class="hidden md:flex items-center gap-1 text-sm">
           <a href="#how" class="nav-pill">How it works</a>
-          <a href="#ai" class="nav-pill">AI matching</a>
+          <a href="#algorithm" class="nav-pill">The algorithm</a>
+          <a href="#thankful" class="nav-pill">Thankful wall</a>
           <a href="#impact" class="nav-pill">Impact</a>
           <a href="#trust" class="nav-pill">Safety</a>
         </nav>
@@ -48,11 +49,11 @@
 
     <div class="relative max-w-6xl mx-auto px-4 grid lg:grid-cols-2 gap-12 items-center">
       <div class="animate-fade-up">
-        <a href="#ai" class="inline-flex items-center gap-2 rounded-full glass px-3 py-1.5 text-xs font-semibold mb-6 hover:shadow-md transition">
-          <span class="chip brand-grad text-white !py-0.5">New</span> On-device AI matching · no API key, no tracking →
+        <a href="#algorithm" class="inline-flex items-center gap-2 rounded-full glass px-3 py-1.5 text-xs font-semibold mb-6 hover:shadow-md transition">
+          <span class="chip brand-grad text-white !py-0.5">🦃 Thanksgiving</span> No AI. Every match explained, point by point →
         </a>
         <h1 class="text-5xl sm:text-6xl font-extrabold leading-[1.05] mb-6">Don't just say thanks.<br><span class="gradient-text">Give something back.</span></h1>
-        <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">Students 13+ donate 30-minute skill gifts (design, translation, tutoring, tech help) and SkillGift's AI matches them with nonprofits that need exactly that.</p>
+        <p class="text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-8">Students 13+ donate 30-minute skill gifts (design, translation, tutoring, tech help) and SkillGift's open, hand-built algorithm matches them with nonprofits that need exactly that. Every point is explained.</p>
         <div class="flex flex-col sm:flex-row gap-3 mb-8">
           <a href="demo.html" class="btn btn-primary btn-lg">Try the live demo · no sign-up</a>
           <a id="hero-account" href="login.html?mode=signup" class="btn btn-ghost btn-lg">Create free account</a>
@@ -71,23 +72,22 @@
             <div><p class="text-xs text-slate-500 dark:text-slate-400">Riverdale Animal Shelter · Nonprofit</p>
             <p class="font-bold text-sm">“Something eye-catching for our dog adoption weekend”</p></div>
           </div>
-          <div class="flex items-center gap-2 text-xs font-semibold text-violet-600 dark:text-violet-300 mb-3"><span class="w-2 h-2 rounded-full bg-violet-500 animate-pulse"></span> AI understood: <span class="chip chip-violet">Design</span> <span class="chip chip-violet">flyer / poster</span></div>
+          <div class="flex items-center gap-2 text-xs font-semibold text-violet-600 dark:text-violet-300 mb-3"><span class="w-2 h-2 rounded-full bg-violet-500 animate-pulse"></span> Words spotted: <span class="chip chip-violet">“eye-catching” → Design</span> <span class="chip chip-violet">“adoption”</span></div>
           <div class="space-y-2">
             <div class="flex items-center gap-3 rounded-xl p-3 ring-2 ring-orange-400 bg-orange-50/60 dark:bg-orange-500/10">
               <span class="w-9 h-9 rounded-full bg-gradient-to-br from-orange-400 to-rose-500 text-white text-xs font-bold flex items-center justify-center">MC</span>
               <div class="flex-1"><p class="text-sm font-bold">Maya Chen <span class="text-xs font-normal text-slate-400">· 16</span></p><p class="text-xs text-slate-500 dark:text-slate-400">Adoption posters & social cards</p></div>
-              <span class="text-lg font-display font-extrabold gradient-text">94%</span>
+              <span class="text-lg font-display font-extrabold gradient-text">93</span>
             </div>
             <div class="flex items-center gap-3 rounded-xl p-3 bg-slate-50 dark:bg-white/5">
               <span class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-white text-xs font-bold flex items-center justify-center">NK</span>
               <div class="flex-1"><p class="text-sm font-bold">Noah Kim <span class="text-xs font-normal text-slate-400">· 17</span></p><p class="text-xs text-slate-500 dark:text-slate-400">Websites & Google Forms</p></div>
-              <span class="text-lg font-display font-extrabold text-slate-400">41%</span>
+              <span class="text-lg font-display font-extrabold text-slate-400">40</span>
             </div>
           </div>
-          <div class="mt-4 grid grid-cols-5 gap-1.5">
-            <div class="h-1.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"></div><div class="h-1.5 rounded-full brand-grad"></div><div class="h-1.5 rounded-full brand-grad opacity-70"></div><div class="h-1.5 rounded-full brand-grad opacity-50"></div><div class="h-1.5 rounded-full brand-grad opacity-30"></div>
+          <div class="mt-4 grid grid-cols-4 gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            <div><div class="h-1.5 rounded-full brand-grad mb-1"></div>Skill 40/40</div><div><div class="h-1.5 rounded-full brand-grad mb-1"></div>Words 30/30</div><div><div class="h-1.5 rounded-full brand-grad mb-1"></div>Time 15/15</div><div><div class="h-1.5 rounded-full brand-grad opacity-50 mb-1"></div>Fair 8/15</div>
           </div>
-          <p class="text-[11px] text-slate-400 mt-1.5">meaning · category · keywords · time · fairness</p>
         </div>
         <div class="card p-4 absolute -bottom-8 -left-6 w-60 shadow-xl z-20 hidden sm:block rotate-[-3deg]">
           <p class="text-xs font-bold text-emerald-600 mb-1">💌 Thank-you posted</p>
@@ -124,9 +124,9 @@
         <p class="text-sm text-slate-600 dark:text-slate-400">Teens share 15 to 60 minutes of something they're good at. Age 13+ is checked by the database, not just the form.</p>
       </div>
       <div class="card card-hover p-6 reveal" style="transition-delay:.08s">
-        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center text-2xl mb-4">🧠</span>
-        <h3 class="text-lg font-bold mb-1">2. AI finds the best fit</h3>
-        <p class="text-sm text-slate-600 dark:text-slate-400">A nonprofit describes a task in plain words. Semantic AI ranks every volunteer and explains its top 3.</p>
+        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center text-2xl mb-4">⚖️</span>
+        <h3 class="text-lg font-bold mb-1">2. Fair, open matching</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400">A nonprofit describes a task in plain words. Four simple rules score every volunteer, and each point shows the words or facts that earned it.</p>
       </div>
       <div class="card card-hover p-6 reveal" style="transition-delay:.16s">
         <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white flex items-center justify-center text-2xl mb-4">💌</span>
@@ -136,37 +136,33 @@
     </div>
   </section>
 
-  <!-- AI playground -->
-  <section id="ai" class="relative overflow-hidden mb-28">
+  <!-- Open-box algorithm -->
+  <section id="algorithm" class="relative overflow-hidden mb-28">
     <div class="absolute inset-0 bg-slate-950"></div>
-    <div class="blob w-[30rem] h-[30rem] bg-fuchsia-600 -top-20 right-0 !opacity-30"></div>
+    <div class="blob w-[30rem] h-[30rem] bg-amber-600 -top-20 right-0 !opacity-25"></div>
     <div class="blob w-[24rem] h-[24rem] bg-orange-500 bottom-0 -left-20 !opacity-25"></div>
     <div class="relative max-w-6xl mx-auto px-4 py-20 text-white">
       <div class="grid lg:grid-cols-5 gap-10">
         <div class="lg:col-span-2 reveal">
-          <p class="text-xs font-bold uppercase tracking-wider text-fuchsia-300 mb-2">The AI under the hood</p>
-          <h2 class="text-4xl font-extrabold mb-4">It understands what you <i>mean</i>, not just what you type.</h2>
-          <p class="text-slate-300 mb-6">“Something eye-catching for our dog adoption weekend” never says <i>design</i> or <i>flyer</i>, and keyword search misses it. SkillGift's hybrid ranker gets it right.</p>
-          <ul class="space-y-4 text-sm">
-            <li class="flex gap-3"><span class="text-xl">🧠</span><span><b>Semantic embeddings, on your device.</b> BAAI's open-source bge-small-en-v1.5 model runs in the browser with Transformers.js. No key, and no text leaves the device.</span></li>
-            <li class="flex gap-3"><span class="text-xl">⚖️</span><span><b>Hybrid, explainable score.</b> Meaning 45 + category 25 + keywords 15 + time 10 + fairness 5, so new volunteers get their first chance.</span></li>
-            <li class="flex gap-3"><span class="text-xl">✨</span><span><b>Open-weight LLMs.</b> MiniMax M2.7, with gpt-oss-120b and Qwen 3.8 as automatic backups, writes the "why this match", tidies messy requests and drafts thank-you notes. The key stays server-side.</span></li>
-            <li class="flex gap-3"><span class="text-xl">🛟</span><span><b>Never breaks on stage.</b> Offline? A deterministic keyword + synonym engine takes over.</span></li>
-          </ul>
+          <p class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">Open-box matching · no AI</p>
+          <h2 class="text-4xl font-extrabold mb-4">No black box. Every point explained.</h2>
+          <p class="text-slate-300 mb-6">Nonprofits should be able to check why a volunteer was picked. So SkillGift uses no AI at all: four rules, a hand-made list of related words, and math you can do on a calculator.</p>
+          <ul class="space-y-3 text-sm" id="rules-list"></ul>
+          <p class="text-xs text-slate-400 mt-6">Same request, same result, every time. It runs instantly in your browser and sends nothing anywhere.</p>
         </div>
 
         <div class="lg:col-span-3 reveal" style="transition-delay:.1s">
           <div class="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-5 sm:p-6 shadow-2xl">
             <div class="flex items-center justify-between gap-3 mb-4">
-              <p class="font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> Try it: live matching playground</p>
-              <span id="pg-model" class="chip bg-white/10 text-slate-200 text-[11px]">loading model…</span>
+              <p class="font-bold flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> Try it: show me the math</p>
+              <span class="chip bg-white/10 text-slate-200 text-[11px]">⚖️ rules only</span>
             </div>
             <form id="pg-form" class="flex flex-col sm:flex-row gap-2 mb-3">
               <input id="pg-input" class="input !bg-white/10 !border-white/15 !text-white placeholder:!text-slate-400 flex-1" value="Something eye-catching for our dog adoption weekend" maxlength="200" aria-label="Describe a request">
               <button class="btn btn-primary" type="submit">Match</button>
             </form>
             <div class="flex flex-wrap gap-1.5 mb-4" id="pg-examples"></div>
-            <div id="pg-progress" class="hidden mb-4"><div class="h-1.5 rounded-full bg-white/10 overflow-hidden"><div id="pg-bar" class="h-full brand-grad transition-all" style="width:0%"></div></div><p class="text-[11px] text-slate-400 mt-1">Downloading the open-source model once (~34 MB), then it's cached.</p></div>
+            <p id="pg-cat" class="text-xs text-slate-300 mb-3"></p>
             <div id="pg-results" class="space-y-2"></div>
             <p id="pg-meta" class="text-[11px] text-slate-400 mt-3"></p>
           </div>
@@ -184,12 +180,15 @@
     <div id="cat-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4"></div>
   </section>
 
-  <!-- Wall preview -->
-  <section class="max-w-6xl mx-auto px-4 mb-28">
-    <div class="text-center max-w-2xl mx-auto mb-10 reveal">
-      <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">Wall of Thanks</p>
-      <h2 class="text-4xl font-extrabold">Gratitude you can see</h2>
+  <!-- Thankful wall -->
+  <section id="thankful" class="max-w-6xl mx-auto px-4 mb-28">
+    <div class="text-center max-w-2xl mx-auto mb-8 reveal">
+      <p class="text-xs font-bold uppercase tracking-wider gradient-text mb-2">🍂 The Thankful Wall</p>
+      <h2 class="text-4xl font-extrabold mb-3">Gratitude you can see</h2>
+      <p class="text-slate-600 dark:text-slate-400">Every finished gift ends with a public thank-you. Each leaf below is one of them. Hover a leaf to read it.</p>
     </div>
+    <div id="leaves" class="flex flex-wrap justify-center gap-1.5 mb-3 text-3xl select-none"></div>
+    <p id="leaves-caption" class="text-center text-sm text-slate-500 dark:text-slate-400 mb-10"></p>
     <div id="wall-preview" class="grid md:grid-cols-3 gap-4"></div>
   </section>
 
@@ -198,7 +197,7 @@
     <div class="card p-8 sm:p-10 grid md:grid-cols-3 gap-8 reveal">
       <div><span class="text-3xl">🛡️</span><h3 class="font-bold mt-2 mb-1">13+ enforced in the database</h3><p class="text-sm text-slate-600 dark:text-slate-400">Age checks run in Postgres triggers, so a tampered page can't skip them.</p></div>
       <div><span class="text-3xl">🔒</span><h3 class="font-bold mt-2 mb-1">Your data is yours</h3><p class="text-sm text-slate-600 dark:text-slate-400">Row-level security: only you can post or remove your gifts and requests. Matches go through server-checked functions.</p></div>
-      <div><span class="text-3xl">🙈</span><h3 class="font-bold mt-2 mb-1">No contact info, ever</h3><p class="text-sm text-slate-600 dark:text-slate-400">Emails stay private and matching happens inside SkillGift. The AI only ever sees task text.</p></div>
+      <div><span class="text-3xl">🙈</span><h3 class="font-bold mt-2 mb-1">No contact info, ever</h3><p class="text-sm text-slate-600 dark:text-slate-400">Emails stay private and matching happens inside SkillGift. Matching only looks at the words of the task, never at who you are.</p></div>
     </div>
   </section>
 
@@ -218,7 +217,7 @@
 
   <footer class="max-w-6xl mx-auto px-4 pb-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
     <span id="brand-foot"></span>
-    <p>Built with Supabase (Auth · Postgres RLS · Realtime) · Transformers.js · bge-small · MiniMax M2.7 · gpt-oss · Qwen · Vercel</p>
+    <p>No AI used · Hand-built matching rules · Supabase (Auth · Postgres RLS · Realtime) · Vercel</p>
   </footer>
 
   <script>
@@ -293,50 +292,52 @@
         </article>`).join('') || '<p class="text-center text-sm text-slate-500 col-span-full">No thank-you notes yet.</p>';
       SG.revealOnScroll();
 
-      // ---------- AI playground ----------
+      // ---------- Thankful wall leaves ----------
+      const LEAVES = ['🍁', '🍂', '🍃', '🌾', '🎃'];
+      const leafEl = document.getElementById('leaves');
+      leafEl.innerHTML = data.thanks.slice(0, 48).map((t, i) => `<span class="inline-block animate-fade-up cursor-help hover:scale-125 transition" style="animation-delay:${i * 60}ms" title="${esc(t.giverName)} → ${esc(t.requesterName)}: ${esc(t.note)}">${LEAVES[i % LEAVES.length]}</span>`).join('') || '<span class="text-base text-slate-400">The first leaf is waiting for your thank-you.</span>';
+      document.getElementById('leaves-caption').textContent = data.thanks.length ? `${data.thanks.length} thank-you${data.thanks.length > 1 ? 's' : ''} · ${stats.hours} hours of skills given` : '';
+
+      // ---------- Open-box algorithm playground ----------
+      const W = SG_MATCH.WEIGHTS;
+      document.getElementById('rules-list').innerHTML = [
+        ['🎯', 'Skill fit', W.skill, 'Same kind of help as the request.'],
+        ['🔤', 'Word match', W.words, '10 per shared word, 5 per related word (flyer ≈ poster).'],
+        ['⏱️', 'Time fit', W.time, 'Enough minutes for the task.'],
+        ['🤝', 'Fairness', W.fair, 'Boost for volunteers not thanked yet, so new teens get a turn.']
+      ].map(r => `<li class="flex gap-3 items-start"><span class="text-xl">${r[0]}</span><span class="flex-1"><b>${r[1]}</b> <span class="chip bg-white/10 text-amber-200 !py-0 ml-1">up to ${r[2]}</span><br><span class="text-slate-400">${r[3]}</span></span></li>`).join('');
       const examples = ['Our food pantry signs need to work for Spanish-speaking families', 'Kids at our after-school club are stuck on fractions', 'The donation page on our site looks broken on phones', 'Make our monthly volunteer email sound less boring'];
       document.getElementById('pg-examples').innerHTML = examples.map(e => `<button type="button" class="pg-ex px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-200 cursor-pointer">${esc(e)}</button>`).join('');
-      const pool = (data.gifts.filter(x => x.status === 'available').length >= 3 ? data.gifts : seed.gifts).map(x => ({ ...x, status: 'available' }));
-      const modelChip = document.getElementById('pg-model');
-      const prog = document.getElementById('pg-progress');
-      SG_AI.onStatus(s => {
-        const b = SG_AI.badge();
-        modelChip.textContent = b.text;
-        prog.classList.toggle('hidden', s.embed !== 'loading');
-        document.getElementById('pg-bar').style.width = (s.progress || 0) + '%';
-      });
+      const pool = (data.gifts.filter(x => x.status === 'available').length >= 3 ? data.gifts : seed.gifts).filter(x => x.status !== 'completed').map(x => ({ ...x, status: 'available' }));
 
-      async function runPlayground() {
+      function runPlayground() {
         const text = document.getElementById('pg-input').value.trim();
         if (!text) return;
-        const out = document.getElementById('pg-results');
-        out.innerHTML = '<div class="h-16 rounded-xl bg-white/5 animate-pulse"></div><div class="h-16 rounded-xl bg-white/5 animate-pulse"></div>';
-        await Promise.race([SG_AI.loadModel(), new Promise(r => setTimeout(r, 15000))]);
-        const guess = await SG_AI.suggestCategory(text);
+        const guess = SG_MATCH.suggestCategory(text);
         const req = { id: 'pg', category: guess ? guess.category : 'Other', description: text, minutes: 30 };
+        document.getElementById('pg-cat').innerHTML = guess
+          ? `Step 1: the word${guess.words.length > 1 ? 's' : ''} ${guess.words.slice(0, 3).map(w => `<b class="text-amber-200">“${esc(w)}”</b>`).join(', ')} point to <b>${esc(guess.category)}</b>.`
+          : 'Step 1: no category words found, so this counts as <b>Other</b>.';
         const t0 = performance.now();
-        const res = await SG_AI.rank(req, pool, {});
-        const ms = Math.round(performance.now() - t0);
-        out.innerHTML = res.map((m, i) => `
-          <div class="flex items-center gap-3 rounded-2xl p-3 ${i === 0 ? 'bg-white/15 ring-1 ring-orange-400/70' : 'bg-white/5'} animate-fade-up" style="animation-delay:${i * 80}ms">
-            ${SG.avatar(m.gift.giverName, 'w-9 h-9 text-xs')}
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-bold">${esc(m.gift.giverName)} <span class="text-xs font-normal text-slate-400">· ${esc(m.gift.category)}</span></p>
-              <p class="text-xs text-slate-300 truncate">${esc(m.gift.description)}</p>
-              <div class="flex gap-1 mt-1.5">${m.breakdown.map(b => `<span title="${esc(b.label)} +${b.points}" class="h-1 rounded-full ${b.key === 'sem' ? 'bg-fuchsia-400' : 'bg-orange-400'}" style="width:${Math.max(4, b.points * 1.4)}px"></span>`).join('')}</div>
+        const res = SG_MATCH.rank(req, pool, { thanks: data.thanks });
+        const ms = Math.max(1, Math.round(performance.now() - t0));
+        document.getElementById('pg-results').innerHTML = res.map((m, i) => `
+          <div class="rounded-2xl p-3 ${i === 0 ? 'bg-white/15 ring-1 ring-orange-400/70' : 'bg-white/5'} animate-fade-up" style="animation-delay:${i * 80}ms">
+            <div class="flex items-center gap-3">
+              ${SG.avatar(m.gift.giverName, 'w-9 h-9 text-xs')}
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-bold">${esc(m.gift.giverName)} <span class="text-xs font-normal text-slate-400">· ${esc(m.gift.category)}</span></p>
+                <p class="text-xs text-slate-300 truncate">${esc(m.gift.description)}</p>
+              </div>
+              <span class="text-xl font-display font-extrabold ${i === 0 ? 'gradient-text' : 'text-slate-400'}">${m.score}</span>
             </div>
-            <span class="text-xl font-display font-extrabold ${i === 0 ? 'gradient-text' : 'text-slate-400'}">${m.score}%</span>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1 mt-2 text-[11px]">${m.breakdown.map(b => `<div class="min-w-0"><span class="text-slate-400">${esc(b.label)}</span> <b class="${b.points ? 'text-amber-200' : 'text-slate-500'}">+${b.points}</b><p class="text-slate-500 truncate" title="${esc(b.why)}">${esc(b.why)}</p></div>`).join('')}</div>
           </div>`).join('');
-        document.getElementById('pg-meta').textContent = (res[0] && res[0].engine === 'semantic'
-          ? `AI read this as “${req.category}”. Ranked ${pool.length} volunteers in ${ms} ms on your device. Fuchsia bar = meaning similarity.`
-          : 'Model unavailable here, so the keyword engine ranked these. Try again on a connection that can reach the model CDN.');
+        document.getElementById('pg-meta').textContent = `Step 2: scored ${pool.length} volunteers with 4 rules in ${ms} ms. Total = skill + words + time + fairness, out of 100.`;
       }
       document.getElementById('pg-form').addEventListener('submit', e => { e.preventDefault(); runPlayground(); });
       document.querySelectorAll('.pg-ex').forEach(b => b.addEventListener('click', () => { document.getElementById('pg-input').value = b.textContent; runPlayground(); }));
-
-      // Start loading the model when the playground comes into view.
-      const pio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { pio.disconnect(); runPlayground(); } }), { threshold: .2 });
-      pio.observe(document.getElementById('ai'));
+      runPlayground();
     })();
   </script>
 </body>

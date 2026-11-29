@@ -39,16 +39,12 @@
       <div id="modal-root"></div>`;
     const view = mount.querySelector('#view');
     SG.wireThemeButtons();
-    // Warm up the AI: on-device embedding model + check whether the server LLM is configured.
-    setTimeout(() => { SG_AI.loadModel(); SG_AI.checkLLM(); }, 300);
-    SG_AI.onStatus(() => { if (mount.querySelector('#status-pill')) renderStatus(); });
 
     function renderStatus() {
       const el = mount.querySelector('#status-pill');
-      const b = SG_AI.badge();
-      const aiChip = `<span class="hidden lg:inline-flex chip chip-${b.tone === 'green' ? 'violet' : b.tone} !py-1" title="Semantic matching model">${esc(b.text)}</span>`;
+      const ruleChip = `<span class="hidden lg:inline-flex chip chip-slate !py-1" title="Matching uses four open rules. No AI.">⚖️ Open-box matching · no AI</span>`;
       el.className = 'flex items-center gap-2';
-      el.innerHTML = aiChip + '<span id="sync-chip"></span>';
+      el.innerHTML = ruleChip + '<span id="sync-chip"></span>';
       const sc = el.querySelector('#sync-chip');
       renderSync(sc);
     }
@@ -297,11 +293,11 @@
       return `<section class="card p-5 sm:p-6 mb-8 animate-fade-up">
         <div class="flex items-center justify-between gap-3 mb-4">
           <div><p class="text-xs font-bold uppercase tracking-wider gradient-text">60-second judge walkthrough</p>
-          <h2 class="text-lg font-extrabold">Request → smart match → thank → impact</h2></div>
+          <h2 class="text-lg font-extrabold">Request → open match → thank → impact</h2></div>
         </div>
         <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           ${step(1, 'Be the nonprofit', 'Switch to the Riverdale shelter role.', me().id !== 'demo-riverdale' ? `<button data-action="role" data-id="demo-riverdale" class="btn btn-ghost btn-sm">Switch role</button>` : `<span class="chip chip-green">${icon('check', 'w-3 h-3')} Done</span>`)}
-          ${step(2, 'Find matches', 'Run the scoring engine on an open request.', r1 ? `<a href="#match/${r1.id}" class="btn btn-ghost btn-sm">Open matches</a>` : '')}
+          ${step(2, 'Find matches', 'Score every volunteer with 4 open rules and see the math.', r1 ? `<a href="#match/${r1.id}" class="btn btn-ghost btn-sm">Open matches</a>` : '')}
           ${step(3, 'Accept & thank', 'Pick the best fit, then mark it done with a note.', '')}
           ${step(4, 'See the impact', 'Switch to Maya to see her certificate.', `<button data-action="role-go" data-id="demo-maya" data-route="me" class="btn btn-ghost btn-sm">View as Maya</button>`)}
         </ol>
@@ -386,8 +382,8 @@
             <div><label class="label" for="req-desc">What do you need?</label>
               <textarea id="req-desc" name="description" rows="3" required maxlength="240" class="input" placeholder="e.g. We need a bright adoption flyer for our weekend shelter event."></textarea>
               <div class="flex flex-wrap items-center gap-2 mt-2">
-                <button type="button" data-action="ai-polish" class="btn btn-sm border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300 hover:bg-violet-100">✨ AI: pick category & tidy up</button>
-                <span id="ai-cat-hint" class="text-xs text-slate-500 dark:text-slate-400"></span>
+                <button type="button" data-action="suggest-cat" class="btn btn-sm btn-ghost">🔎 Pick category from my words</button>
+                <span id="cat-hint" class="text-xs text-slate-500 dark:text-slate-400"></span>
               </div></div>
             <button type="submit" class="btn btn-primary btn-lg w-full">${icon('bolt', 'w-5 h-5')} Post & find my top 3 matches</button>
           </form>
@@ -409,13 +405,14 @@
               </div>
               <div class="flex-1 min-w-0 space-y-3">
                 <div class="flex items-center gap-3">${avatar(m.gift.giverName, 'w-10 h-10 text-sm')}
-                  <div><h3 class="font-bold">${esc(m.gift.giverName)}</h3><p class="text-xs text-slate-500 dark:text-slate-400">Age ${esc(m.gift.age)} · ${esc(m.gift.category)} · ${m.gift.minutes} min${m.similarity != null ? ` · semantic similarity ${m.similarity.toFixed(2)}` : ''}</p></div></div>
-                <p class="text-sm text-slate-700 dark:text-slate-300">${esc(m.gift.description)}</p>
+                  <div><h3 class="font-bold">${esc(m.gift.giverName)}</h3><p class="text-xs text-slate-500 dark:text-slate-400">Age ${esc(m.gift.age)} · ${esc(m.gift.category)} · ${m.gift.minutes} min</p></div></div>
+                <p class="text-sm text-slate-700 dark:text-slate-300">${highlight(m.gift.description, m)}</p>
                 <div data-explain="${i}" class="text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg px-3 py-2">💡 ${esc(m.reason)}</div>
-                <div class="grid grid-cols-${m.breakdown.length} gap-2 sm:gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                   ${m.breakdown.map(b => `
-                    <div><div class="flex justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"><span class="truncate">${esc(b.label)}</span><span>+${b.points}</span></div>
-                    <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full ${b.key === 'sem' ? 'bg-gradient-to-r from-violet-500 to-fuchsia-500' : 'brand-grad'} rounded-full" style="width:${Math.round(b.points / b.max * 100)}%"></div></div></div>`).join('')}
+                    <div><div class="flex justify-between gap-1 text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1"><span class="truncate">${esc(b.label)}</span><span>${b.points}/${b.max}</span></div>
+                    <div class="h-1.5 rounded-full bg-slate-100 dark:bg-white/10 overflow-hidden"><div class="h-full brand-grad rounded-full" style="width:${Math.round(b.points / b.max * 100)}%"></div></div>
+                    <p class="text-[10px] text-slate-400 mt-1 leading-tight">${esc(b.why)}</p></div>`).join('')}
                 </div>
               </div>
               <div class="sm:self-center">
@@ -425,20 +422,26 @@
           </article>`;
     }
 
-    function howItWorks(engine) {
-      const ai = SG_AI.state;
-      const step = (n, title, body, on) => `<li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full ${on ? 'brand-grad text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-500'} text-[11px] font-bold flex items-center justify-center">${n}</span><div><p class="text-sm font-bold">${title}</p><p class="text-xs text-slate-500 dark:text-slate-400">${body}</p></div></li>`;
-      return `<details class="card p-5 mt-6 group" ${engine === 'semantic' ? '' : ''}>
+    function highlight(text, m) {
+      const keys = new Set([...(m.matchedWords || []), ...(m.relatedWords || []).map(p => p[1])]);
+      return esc(text).replace(/[A-Za-z][A-Za-z-]*/g, w => keys.has(SG_MATCH.words(w)[0]) ? `<mark class="bg-amber-100 dark:bg-amber-500/20 text-inherit rounded px-0.5">${w}</mark>` : w);
+    }
+
+    function howItWorks() {
+      const W = SG_MATCH.WEIGHTS;
+      const step = (n, title, body) => `<li class="flex gap-3"><span class="w-6 h-6 shrink-0 rounded-full brand-grad text-white text-[11px] font-bold flex items-center justify-center">${n}</span><div><p class="text-sm font-bold">${title}</p><p class="text-xs text-slate-500 dark:text-slate-400">${body}</p></div></li>`;
+      return `<details class="card p-5 mt-6 group">
         <summary class="cursor-pointer list-none flex items-center justify-between gap-3">
-          <span class="text-sm font-bold flex items-center gap-2">${icon('spark', 'w-4 h-4 text-fuchsia-500')} How the AI matching works</span>
+          <span class="text-sm font-bold flex items-center gap-2">⚖️ How the score is worked out (no AI)</span>
           <span class="text-xs text-slate-400 group-open:rotate-180 transition">▼</span>
         </summary>
         <ol class="mt-4 space-y-3">
-          ${step(1, 'Understand meaning', `The open-source <b>${esc(SG_AI.EMBED_MODEL.split('/').pop())}</b> model turns the request and every gift into 384-dimension embeddings, right in your browser. No data leaves the device.`, ai.embed === 'ready')}
-          ${step(2, 'Hybrid score', 'Meaning similarity (45) + category fit (25) + keyword and synonym overlap (15) + time fit (10) + a fairness boost for volunteers who haven\'t been thanked yet (5).', engine === 'semantic')}
-          ${step(3, 'Explain', ai.llm === 'ready' ? `An open-weight LLM (<b>${esc(ai.llmModel || '')}</b>) writes a one-line reason for each match. It sees only the request and gift text.` : 'An open-weight LLM writes a one-line reason for each match once the server key is set. Until then, the ranker explains itself.', ai.llm === 'ready')}
-          ${step(4, 'Fallback', 'If the model can\'t load (offline venue wifi), a deterministic keyword + synonym engine takes over, so matching always works.', engine === 'keyword')}
+          ${step(1, `Skill fit · up to ${W.skill}`, 'Full points when the volunteer offers the same kind of help the nonprofit asked for.')}
+          ${step(2, `Word match · up to ${W.words}`, 'Every word the request and the gift share earns 10. Related words from our hand-made word list (flyer ≈ poster, pantry ≈ food) earn 5. Matching words are highlighted.')}
+          ${step(3, `Time fit · up to ${W.time}`, 'Full points when the volunteer offers at least as many minutes as the task needs.')}
+          ${step(4, `Fairness · up to ${W.fair}`, 'Volunteers who haven\'t been thanked yet get a boost, so the same people don\'t win every time.')}
         </ol>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-4">No AI or machine learning is used anywhere in SkillGift. The same request always gives the same ranking, and the whole algorithm is about 150 lines in <code>assets/js/match.js</code>.</p>
       </details>`;
     }
 
@@ -476,38 +479,18 @@
 
       const token = ++matchToken;
       (async () => {
-        // Give the on-device model a moment to finish loading the first time.
-        if (SG_AI.state.embed === 'loading' || SG_AI.state.embed === 'idle') {
-          SG_AI.loadModel();
-          await Promise.race([SG_AI.loadModel(), new Promise(res => setTimeout(res, 6000))]);
-        }
         const t0 = performance.now();
-        const results = await SG_AI.rank(r, D().gifts, { excludeUserId: me().id, thanks: D().thanks });
-        const ms = Math.round(performance.now() - t0);
+        const results = SG_MATCH.rank(r, D().gifts, { excludeUserId: me().id, thanks: D().thanks });
+        const ms = Math.max(1, Math.round(performance.now() - t0));
         if (token !== matchToken || route.name !== 'match') return;
         const box = view.querySelector('#match-results');
-        const engine = results[0] ? results[0].engine : (SG_AI.state.embed === 'ready' ? 'semantic' : 'keyword');
-        view.querySelector('#engine-line').innerHTML = engine === 'semantic'
-          ? `<span class="chip chip-violet">🧠 Semantic AI ranking</span><span class="chip chip-slate">${esc(SG_AI.MODEL_LABEL)}</span><span class="chip chip-slate">${D().gifts.filter(g => g.status === 'available').length} gifts scored in ${ms} ms</span>`
-          : `<span class="chip chip-amber">Keyword engine</span><span class="text-slate-500">${SG_AI.state.embed === 'loading' ? 'AI model still loading. Refresh in a moment for semantic ranking.' : 'AI model unavailable, using the deterministic fallback.'}</span>`;
-        view.querySelector('#how-slot').innerHTML = howItWorks(engine);
+        view.querySelector('#engine-line').innerHTML = `<span class="chip chip-orange">⚖️ Open-box rules</span><span class="chip chip-slate">${D().gifts.filter(g => g.status === 'available').length} gifts scored in ${ms} ms</span><span class="chip chip-slate">No AI · same input, same result</span>`;
+        view.querySelector('#how-slot').innerHTML = howItWorks();
         if (!results.length) {
           box.innerHTML = empty('No volunteers are available right now. Check back soon, or offer a skill yourself.', `<a href="#offer" class="btn btn-primary btn-sm">Offer a skill</a>`);
           return;
         }
         box.innerHTML = results.map((m, i) => matchCard(r, m, i, canManage)).join('');
-
-        const ex = await SG_AI.explainMatches(r, results);
-        if (!ex || token !== matchToken || route.name !== 'match') return;
-        ex.forEach((text, i) => {
-          const el = view.querySelector(`[data-explain="${i}"]`);
-          if (el && text) {
-            el.className = 'text-xs font-medium text-violet-900 dark:text-violet-200 bg-violet-50 dark:bg-violet-500/10 rounded-lg px-3 py-2 animate-fade-up';
-            el.innerHTML = `<span class="font-bold">✨ AI:</span> ${esc(text)}`;
-            const btn = view.querySelector(`[data-action="accept"][data-gift="${results[i].gift.id}"]`);
-            if (btn) btn.dataset.reason = text;
-          }
-        });
       })();
     }
     function renderThank() {
@@ -523,6 +506,7 @@
       }
       const cat = g.category.toLowerCase();
       const presets = {
+        '🦃 Thanksgiving': `This Thanksgiving, ${r.requesterName} is thankful for ${g.giverName}! Your ${g.minutes} minutes of ${cat} help gave our team something real to be grateful for.`,
         'Nonprofit impact': `Huge thanks to ${g.giverName} for donating ${g.minutes} minutes of ${cat} help to ${r.requesterName}! Gifts like yours keep small teams moving.`,
         'Warm & heartfelt': `Thank you so much, ${g.giverName}! Your ${g.minutes} minutes of ${cat} help meant the world to us and made a real difference today.`,
         'Short & cheerful': `You rock, ${g.giverName}! Thanks for sharing your ${cat} skills. Fast, thoughtful and genuinely helpful!`
@@ -543,10 +527,12 @@
             </div>
           </div>
           <form id="thank-form" data-match="${m.id}" class="card p-6 space-y-4">
-            <div><span class="label">Quick start</span>
-              <div class="flex flex-wrap gap-2">${SG_AI.state.llm === 'ready' ? `<button type="button" data-action="ai-thanks" data-match="${m.id}" class="btn btn-sm border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300">✨ Write it with AI</button>` : ''}${Object.keys(presets).map(k => `<button type="button" data-action="preset" data-text="${esc(presets[k])}" class="btn btn-ghost btn-sm">${esc(k)}</button>`).join('')}</div></div>
+            <div><span class="label">Start from a template, then make it yours</span>
+              <div class="flex flex-wrap gap-2">${Object.keys(presets).map(k => `<button type="button" data-action="preset" data-text="${esc(presets[k])}" class="btn btn-ghost btn-sm">${esc(k)}</button>`).join('')}</div></div>
             <div><label class="label" for="thank-note">Your thank-you note</label>
-              <textarea id="thank-note" name="note" rows="4" required maxlength="300" class="input">${esc(presets['Nonprofit impact'])}</textarea></div>
+              <textarea id="thank-note" name="note" rows="4" required maxlength="300" class="input">${esc(presets['🦃 Thanksgiving'])}</textarea></div>
+            <div><label class="label" for="thank-impact">What changed because of their help? <span class="font-normal text-slate-400">(optional, makes the note personal)</span></label>
+              <div class="flex gap-2"><input id="thank-impact" maxlength="80" class="input flex-1" placeholder="e.g. 6 pups found foster homes"><button type="button" data-action="add-impact" class="btn btn-ghost btn-sm shrink-0">Add to note</button></div></div>
             <button type="submit" class="btn btn-primary btn-lg w-full">${icon('heart', 'w-5 h-5')} Complete & post to the Wall of Thanks</button>
           </form>
         </div>`;
@@ -743,37 +729,27 @@
         SG.copyText(`${me().name} donated ${s.hours} hours across ${s.gifts} skill gifts on SkillGift, helping ${s.nonprofits} nonprofit(s)!`);
         return;
       }
-      if (act === 'ai-polish') {
+      if (act === 'suggest-cat') {
         const ta = view.querySelector('#req-desc');
         if (!ta.value.trim()) { SG.toast('Describe what you need first, in your own words.'); ta.focus(); return; }
-        await withBusy(a, async () => {
-          const out = await SG_AI.polishRequest(ta.value);
-          if (!out || !out.category) { SG.toast('Couldn\'t work out a category. Pick one below.'); return; }
-          view.querySelector(`input[name=category][value="${out.category}"]`).checked = true;
-          if (out.minutes) { const mi = view.querySelector(`input[name=minutes][value="${out.minutes}"]`); if (mi) mi.checked = true; }
-          if (out.description) ta.value = out.description;
-          view.querySelector('#ai-cat-hint').innerHTML = `<span class="chip chip-violet">${out.source === 'llm' ? '✨ ' + esc(SG_AI.state.llmModel || 'LLM') : '🧠 embeddings'}</span> set category to <b>${esc(out.category)}</b>${out.description ? ' and tidied the text' : ''}`;
-          SG.toast('AI filled it in. Check and post!', 'success');
-        });
-        a.disabled = false; a.innerHTML = '✨ AI: pick category & tidy up';
+        const out = SG_MATCH.suggestCategory(ta.value);
+        if (!out) { SG.toast('No category words found. Pick one below.'); return; }
+        view.querySelector(`input[name=category][value="${out.category}"]`).checked = true;
+        view.querySelector('#cat-hint').innerHTML = `<span class="chip chip-green">✓ ${esc(out.category)}</span> because you wrote ${out.words.slice(0, 3).map(w => `“${esc(w)}”`).join(', ')}`;
         return;
       }
       if (act === 'apply-cat') {
         const inp = view.querySelector(`input[name=category][value="${a.dataset.cat}"]`);
         if (inp) inp.checked = true;
-        view.querySelector('#ai-cat-hint').innerHTML = `<span class="chip chip-green">✓ ${esc(a.dataset.cat)}</span>`;
+        view.querySelector('#cat-hint').innerHTML = `<span class="chip chip-green">✓ ${esc(a.dataset.cat)}</span>`;
         return;
       }
-      if (act === 'ai-thanks') {
-        const m = D().matches.find(x => x.id === a.dataset.match);
-        const g = m && gift(m.giftId), r = m && request(m.requestId);
-        if (!g || !r) return;
-        await withBusy(a, async () => {
-          const note = await SG_AI.draftThanks(g, r);
-          if (!note) { SG.toast('AI is busy. Use a quick-start option instead.'); return; }
-          view.querySelector('#thank-note').value = note;
-        });
-        if (a.isConnected) { a.disabled = false; a.innerHTML = '✨ Write it with AI'; }
+      if (act === 'add-impact') {
+        const imp = view.querySelector('#thank-impact'), note = view.querySelector('#thank-note');
+        const t = imp.value.trim().replace(/[.!]+$/, '');
+        if (!t) { imp.focus(); return; }
+        note.value = (note.value.trim() + ` Because of you, ${t}!`).slice(0, 300);
+        imp.value = '';
         return;
       }
       if (act === 'preset') { view.querySelector('#thank-note').value = a.dataset.text; return; }
@@ -819,13 +795,13 @@
       if (e.target.id !== 'req-desc') return;
       clearTimeout(hintTimer);
       hintTimer = setTimeout(async () => {
-        const hint = view.querySelector('#ai-cat-hint');
+        const hint = view.querySelector('#cat-hint');
         if (!hint) return;
-        const s = await SG_AI.suggestCategory(e.target.value);
+        const s = SG_MATCH.suggestCategory(e.target.value);
         if (!s || !hint.isConnected) { if (hint.isConnected) hint.innerHTML = ''; return; }
         const checked = view.querySelector('input[name=category]:checked');
-        if (checked && checked.value === s.category) { hint.innerHTML = `<span class="chip chip-green">🧠 ${esc(s.category)} looks right</span>`; return; }
-        hint.innerHTML = `🧠 Sounds like <b>${esc(s.category)}</b> <button type="button" data-action="apply-cat" data-cat="${esc(s.category)}" class="underline font-semibold text-violet-600 dark:text-violet-300 cursor-pointer">use it</button>`;
+        if (checked && checked.value === s.category) { hint.innerHTML = `<span class="chip chip-green">✓ ${esc(s.category)} fits your words</span>`; return; }
+        hint.innerHTML = `“${esc(s.words[0])}” sounds like <b>${esc(s.category)}</b> <button type="button" data-action="apply-cat" data-cat="${esc(s.category)}" class="underline font-semibold text-violet-600 dark:text-violet-300 cursor-pointer">use it</button>`;
       }, 450);
     });
 

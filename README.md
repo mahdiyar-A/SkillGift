@@ -2,24 +2,34 @@
 
 > "Don't just say thanks, give something back."
 
-Students aged 13+ donate 15 to 60 minute **skill gifts** (design, translation, tutoring, writing, tech help) and SkillGift's **AI matching** connects them with nonprofits that need exactly that.
+Students aged 13+ donate 15 to 60 minute **skill gifts** (design, translation, tutoring, writing, tech help) and SkillGift's **open, explainable matching algorithm** connects them with nonprofits that need exactly that.
 
 ## Pages
 
 | Page | What it is |
 | --- | --- |
-| `/` (index.html) | Landing page with a live AI matching playground and impact numbers synced from the database |
+| `/` (index.html) | Landing page with a "show me the math" matching playground and impact numbers synced from the database |
 | `/demo` (demo.html) | No-sign-up demo with one-click roles (nonprofit, teen volunteer, student, under-13 test). Data stays in the browser |
 | `/login` (login.html) | Email + password sign in / sign up (volunteer or organization, age 13+) |
 | `/app` (app.html) | The real app: your own gifts, requests, matches, thank-you notes and certificate. Synced live with Supabase |
 
-## How the AI works
+## How matching works (no AI)
 
-1. **Semantic embeddings, on-device.** BAAI's open-source `bge-small-en-v1.5` runs in the browser via Transformers.js (falls back to `all-MiniLM-L6-v2`). No API key; no text leaves the device.
-2. **Hybrid, explainable ranker** (`assets/js/ai.js`): meaning similarity 45 + category fit 25 + keyword/synonym overlap 15 + time fit 10 + fairness 5 (boosts volunteers who haven't been thanked yet). Similarity is calibrated against the pool median, so it works with any embedding model.
-3. **Zero-shot categorizing.** Typing a request suggests a category live, using embeddings.
-4. **Open-weight LLMs** (`api/ai.js`, a Vercel function): writes "why this match" explanations, tidies messy requests and drafts thank-you notes. The default chain is `minimaxai/minimax-m2.7`, then `openai/gpt-oss-120b`, then `qwen/qwen3.8-27b` on Groq. The key stays on the server.
-5. **Never breaks on stage.** If the model can't load or no key is set, a deterministic keyword + synonym engine and template text take over.
+SkillGift uses **no AI or machine learning**. Matching is a short, hand-written algorithm in `assets/js/match.js` that anyone can read and check:
+
+| Rule | Points | How |
+| --- | --- | --- |
+| Skill fit | up to 40 | Same category as the request (15 for the flexible "Other") |
+| Word match | up to 30 | 10 per word the request and gift share, 5 per related word from a hand-made word list (flyer ≈ poster, pantry ≈ food) |
+| Time fit | up to 15 | Full points when the volunteer offers enough minutes |
+| Fairness | up to 15 | Volunteers with fewer thank-yous get a boost, so new teens get a turn |
+
+Every point is shown with the words or facts that earned it, and the same request always gives the same ranking. Typing a request suggests a category from its words, again with simple rules.
+
+## Thanksgiving gratitude features
+- **Thank-you templates** (including a Thanksgiving one) plus a "what changed because of your help?" line that personalizes the note.
+- **The Thankful Wall**: each completed gift becomes a leaf on the landing page and a card on the public Wall of Thanks.
+- **Certificate of Kindness** for volunteers, printable from My Space.
 
 ## Setup
 
@@ -31,13 +41,7 @@ Students aged 13+ donate 15 to 60 minute **skill gifts** (design, translation, t
 
 The Supabase URL and publishable key are in `assets/js/shared.js` (`CONFIG`).
 
-### 2. LLM key (optional, free)
-1. Create a key at <https://console.groq.com/keys>.
-2. In Vercel, go to **Project**, then **Settings**, then **Environment Variables**, and add `GROQ_API_KEY`.
-3. Optional: set `LLM_MODEL` to a comma-separated list to change the chain, or set `LLM_BASE_URL` + `LLM_API_KEY` to use any OpenAI-compatible provider.
-4. Redeploy.
-
-### 3. Deploy
+### 2. Deploy
 Push to GitHub. The Vercel project deploys automatically (Framework preset: **Other**, no build command).
 
 ## Development
@@ -45,7 +49,7 @@ Push to GitHub. The Vercel project deploys automatically (Framework preset: **Ot
 ```bash
 npm install          # only needed to rebuild CSS
 npm run css          # rebuild assets/css/styles.css after changing Tailwind classes
-npx serve .          # local preview (the /api/ai route needs `vercel dev`)
+npx serve .          # local preview
 ```
 
 ## Security model
