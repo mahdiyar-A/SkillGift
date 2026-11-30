@@ -8,7 +8,7 @@
 
 SkillGift connects volunteers with the nonprofits and community groups that need what they know how to do.
 
-[**Open the live site**](https://skillgift.vercel.app) · [**Try the demo**](https://skillgift.vercel.app/demo) · [Run it locally](#run-it-locally)
+[**Open the live site**](https://skillgift.vercel.app) · [**Try the demo**](https://skillgift.vercel.app/demo) · [**Watch Demo Video**](https://youtu.be/t6Ui2iKaJEg) · [Run it locally](#run-it-locally)
 
 <br />
 
